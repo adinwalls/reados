@@ -22,6 +22,10 @@ install -m 755 "$O/usr/local/bin/darkwifi.py"  "$ROOT/usr/local/bin/darkwifi.py"
 install -m 755 "$O/usr/local/bin/darknames.py" "$ROOT/usr/local/bin/darknames.py"
 mkdir -p "$ROOT/usr/local/share/darkos-minimal/fonts"
 install -m 644 "$O"/usr/local/share/darkos-minimal/fonts/* "$ROOT/usr/local/share/darkos-minimal/fonts/"
+if ls "$O"/usr/local/share/darkos-minimal/names/*.tsv >/dev/null 2>&1; then      # No-Intro name lists for the fingerprint lookup
+  mkdir -p "$ROOT/usr/local/share/darkos-minimal/names"
+  install -m 644 "$O"/usr/local/share/darkos-minimal/names/* "$ROOT/usr/local/share/darkos-minimal/names/"
+fi
 mkdir -p "$ROOT/usr/local/share/darkos-minimal" "$ROOT/etc/systemd/system/emulationstation.service.d"
 install -m 644 "$O"/usr/local/share/darkos-minimal/*.jpg "$ROOT/usr/local/share/darkos-minimal/"
 install -m 644 "$O/etc/systemd/system/emulationstation.service.d/darkboot.conf" "$ROOT/etc/systemd/system/emulationstation.service.d/"

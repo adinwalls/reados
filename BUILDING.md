@@ -6,6 +6,16 @@ readOS is an overlay applied to a **copy** of `dArkOS_A10MINIv4_trixie_*.img`. Y
 
 Parts of this section are out of date and many "untested" notes below are now confirmed on the console.
 
+## Build a release image
+
+One command builds a ready-to-flash image from an untouched dArkOS download. It only reads the dArkOS image and never uses an SD card.
+
+```bash
+sudo ./build.sh ~/Downloads/dArkOS_A10MINIv4_trixie_11172026.img
+```
+
+The result is `dist/readOS-<version>-A10MINIv4.img.xz`, with a `.sha256` file next to it.
+
 ## What it does
 
 | Goal | Change | Status |

@@ -83,7 +83,6 @@ def real_names(folder, files, db):
     return out
 
 
-REGIONS = re.compile(r"\((USA|Europe|Japan|World|Asia|Korea|Brazil|Australia|France|Germany|Spain|Italy|UK|China)[^)]*\)", re.I)
 
 
 def clean(stem):
@@ -118,15 +117,6 @@ def process(folder, exts, db=None):
         file_stem[p] = os.path.splitext(os.path.basename(p))[0]
         stem = known.get(p) or file_stem[p]                    # the recognised title wins over the file name
         wanted[p] = (stem, clean(stem))
-    seen = {}
-    for p, (stem, c) in wanted.items():
-        seen.setdefault(c.lower(), []).append(p)
-    for same in seen.values():                                 # two regions of one game: keep them apart
-        if len(same) > 1:
-            for p in same:
-                stem, c = wanted[p]
-                m = REGIONS.search(stem)
-                if m: wanted[p] = (stem, f"{c} ({m.group(1)})")
 
     gl = os.path.join(folder, "gamelist.xml")
     try:
@@ -150,7 +140,7 @@ def process(folder, exts, db=None):
             if n is None:
                 if c != stem: ET.SubElement(g, "name").text = c; changed += 1
             elif (looks_raw((n.text or "").strip(), stem) or (n.text or "").strip() == clean(stem)
-                  or re.sub(r" \([^)]*\)$", "", (n.text or "").strip()) == clean(stem)) and (n.text or "").strip() != c:
+                  or re.sub(r" \([^)]*\)$", "", (n.text or "").strip()) in (clean(stem), c)) and (n.text or "").strip() != c:
                 n.text = c; changed += 1
     if changed and not DRY:
         ET.indent(tree, space="\t")

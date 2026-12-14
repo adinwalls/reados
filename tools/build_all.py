@@ -19,7 +19,10 @@ for n in NAMES:
     fg = PALETTE_FG[n.lower()]
     os.makedirs(os.path.join(d, "logos"))
     for theme_name, label in LABELS.items():
-        W, H = 1210, 140                                  # the carousel's logo box (0.84 x 0.13 of the screen) at 2x
+        # The carousel's logo box (0.84 x 0.13 of the screen) at 2x would be 1210 x 140, but on the console the picture
+        # came out about a quarter smaller than the text names. A smaller canvas makes EmulationStation enlarge it.
+        GROW = 1.33
+        W, H = int(1210 / GROW), int(140 / GROW)
         im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); dr = ImageDraw.Draw(im)
         font = ImageFont.truetype(os.path.join(assets, "FolioLowercase-Bold.ttf"), 86)   # 0.08 of 540 px, at 2x
         asc, desc = font.getmetrics()

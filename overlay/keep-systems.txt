@@ -12,3 +12,4 @@ pcengine
 psx
 arcade
 neogeo
+music

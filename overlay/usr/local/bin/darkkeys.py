@@ -14,6 +14,7 @@ Everything it does is logged to /boot/darkkeys.log (the small FAT drive, readabl
 card in it). The first 300 button events from every input device are logged with their code names,
 so the real Function-button code can be read from the log if the default is wrong.
 """
+import signal
 import fcntl, os, socket, struct, select, subprocess, threading, time, traceback
 from evdev import InputDevice, UInput, ecodes as e, list_devices
 
@@ -167,6 +168,27 @@ def tap_key(ui, key):
     ui.write(e.EV_KEY, key, 1); ui.syn()
     time.sleep(0.08)
     ui.write(e.EV_KEY, key, 0); ui.syn()
+
+
+def music_pid():
+    """The readOS music player, if it is running. It gets Function and power presses instead of the usual actions."""
+    try:
+        pid = int(open("/tmp/darkmusic.pid").read().strip())
+        if b"darkmusic" in open(f"/proc/{pid}/cmdline", "rb").read():
+            return pid
+    except Exception:
+        pass
+    return None
+
+
+def tell_music(sig, what):
+    pid = music_pid()
+    if not pid:
+        return False
+    try:
+        os.kill(pid, sig); log(f"music: {what}"); return True
+    except Exception as ex:
+        log(f"music: could not signal ({ex})"); return False
 
 
 def pids_of(name):
@@ -345,8 +367,9 @@ def main():
             run(f"systemd-run --no-block /usr/local/bin/darkoff.sh {mode} || /usr/local/bin/darkoff.sh {mode}")
         if fn_down is not None and not fn_dirty and not fn_fired and time.monotonic() - fn_down >= EXIT_SECONDS:
             fn_fired = True
-            log("Function held: exit game")
-            exit_game(ui)
+            if not tell_music(signal.SIGHUP, "Function held: unlock"):
+                log("Function held: exit game")
+                exit_game(ui)
 
         for fd in r:
             dev = fds[fd]
@@ -367,8 +390,9 @@ def main():
                         power_down, power_fired = time.monotonic(), False
                     elif ev.value == 0:
                         if power_down is not None and not power_fired:
-                            log("power tap: suspend")
-                            run("sudo systemctl suspend")
+                            if not tell_music(signal.SIGUSR1, "power tap: lock or unlock"):
+                                log("power tap: suspend")
+                                run("sudo systemctl suspend")
                         power_down = None
                 elif ev.code == FN_BUTTON:
                     if ev.value == 1:
@@ -376,7 +400,9 @@ def main():
                     elif ev.value == 0 and fn_down is not None:
                         held = time.monotonic() - fn_down
                         log(f"Function released after {held:.2f}s (dirty={fn_dirty} fired={fn_fired})")
-                        if not fn_dirty and not fn_fired and held <= TAP_SECONDS:
+                        if not fn_dirty and not fn_fired and held <= TAP_SECONDS and tell_music(signal.SIGUSR2, "Function tap"):
+                            pass
+                        elif not fn_dirty and not fn_fired and held <= TAP_SECONDS:
                             key = menu_key()
                             if key == "ES":      # ES ignores our keyboard, so press Start on the real gamepad
                                 try:

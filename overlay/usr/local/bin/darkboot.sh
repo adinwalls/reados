@@ -13,6 +13,7 @@ if [ -f "$f" ]; then
     printf "\033c" > /dev/tty1
   fi
 fi
+mkdir -p /roms/music 2>/dev/null      # where songs go; the "music" entry appears once it holds some
 # Tidy the game names shown in the lists (EmulationStation is not running yet, so this is safe).
 timeout 60 /usr/local/bin/darknames.py > /tmp/darknames.log 2>&1
 exit 0

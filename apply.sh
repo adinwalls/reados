@@ -20,6 +20,29 @@ install -m 755 "$O/usr/local/bin/darkoff.sh"  "$ROOT/usr/local/bin/darkoff.sh"
 install -m 755 "$O/usr/local/bin/darkboot.sh" "$ROOT/usr/local/bin/darkboot.sh"
 install -m 755 "$O/usr/local/bin/darkwifi.py"  "$ROOT/usr/local/bin/darkwifi.py"
 install -m 755 "$O/usr/local/bin/darknames.py" "$ROOT/usr/local/bin/darknames.py"
+install -m 755 "$O/usr/local/bin/darkmusic.py" "$ROOT/usr/local/bin/darkmusic.py"
+install -m 755 "$O/usr/local/bin/darkmusic.sh" "$ROOT/usr/local/bin/darkmusic.sh"
+# "music" entry in the main menu: EmulationStation lists the songs, darkmusic plays the chosen song's folder
+SYSCFG="$ROOT/etc/emulationstation/es_systems.cfg"
+if [ -f "$SYSCFG" ] && ! grep -q '<name>music</name>' "$SYSCFG"; then
+  python3 - "$SYSCFG" <<'PYEOF'
+import sys
+p = sys.argv[1]; s = open(p).read()
+block = """	<system>
+		<name>music</name>
+		<fullname>Music</fullname>
+		<path>/roms/music/</path>
+		<extension>.mp3 .MP3 .flac .FLAC .ogg .OGG .opus .OPUS .m4a .M4A .aac .AAC .wav .WAV</extension>
+		<command>/usr/local/bin/darkmusic.sh %ROM%</command>
+		<platform>music</platform>
+		<theme>music</theme>
+	</system>
+"""
+i = s.rfind("</systemList>")
+if i >= 0:
+    open(p, "w").write(s[:i] + block + s[i:])
+PYEOF
+fi
 mkdir -p "$ROOT/usr/local/share/darkos-minimal/fonts"
 install -m 644 "$O"/usr/local/share/darkos-minimal/fonts/* "$ROOT/usr/local/share/darkos-minimal/fonts/"
 if ls "$O"/usr/local/share/darkos-minimal/names/*.tsv >/dev/null 2>&1; then      # No-Intro name lists for the fingerprint lookup

@@ -16,7 +16,7 @@ ES_SYSTEMS = sys.argv[1] if len(sys.argv) > 1 else "/etc/emulationstation/es_sys
 DRY = bool(os.environ.get("DARKNAMES_DRY"))
 # arcade sets are short codes (mslug.zip); EmulationStation already translates those itself
 SKIP = {"arcade", "neogeo", "cps1", "cps2", "cps3", "mame2003", "mame2010", "fbneo", "naomi", "atomiswave",
-        "daphne", "alg", "ports", "options", "retroarch", "scummvm", "videos", "pico-8"}
+        "daphne", "alg", "ports", "options", "retroarch", "scummvm", "videos", "pico-8", "music"}
 NAMES_DIR = os.environ.get("DARKNAMES_DB", "/usr/local/share/darkos-minimal/names")
 CACHE = os.environ.get("DARKNAMES_CACHE", "/home/ark/.config/darknames.cache.json")
 BUDGET = float(os.environ.get("DARKNAMES_BUDGET", "20"))

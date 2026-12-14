@@ -1,8 +1,95 @@
-# Minimal dArkOS for the A10 mini (overlay)
+# readOS
 
-An overlay applied to a **copy** of `dArkOS_A10MINIv4_trixie_*.img`. Your original image and SD card stay untouched.
+A calm, minimalist system for the **A10 mini V4** handheld. Black on white, lower-case type, nothing on screen you don't need.
+It is built on top of [dArkOS](https://github.com/christianhaitian/dArkOS).
 
-**Untested on hardware.** Checked so far: Python syntax, and `apply.sh` run against copies of the real config files.
+![The Wi-Fi screen](preview/wifi-preview.png)
+
+## Quick start (no terminal)
+
+> **Not available yet:** the ready-made readOS file in step 1 has not been published. Until it is, the only way to install is the
+> builder's route further down this page.
+
+### What you need
+
+- An A10 mini V4.
+- A microSD card, 16 GB or larger. **Everything on it will be erased.**
+- A card reader and a computer (Windows, Mac or Linux).
+
+### 1. Download readOS
+
+Open the [Releases page](https://github.com/adinwalls/reados/releases) and download the newest file ending in `.img.xz`.
+You don't need to unzip it.
+
+### 2. Put it on the card
+
+1. Download and open [balenaEtcher](https://etcher.balena.io). It's free.
+2. Click **Flash from file** and choose the readOS file.
+3. Click **Select target** and choose your microSD card.
+4. Click **Flash** and wait until it says it's finished.
+
+On Windows, messages may pop up saying a drive needs formatting. Click **Cancel** on every one.
+
+### 3. First start
+
+1. Put the card in the console and press the power button.
+2. Wait. The first start takes a few minutes while the system sets itself up, and the console may restart on its own.
+3. When you see the list of systems, it's ready.
+
+### 4. Add your games
+
+readOS comes with no games. Use only games you own.
+
+1. Turn the console off (hold the power button) and put the card back in your computer.
+2. Open the drive called **EASYROMS**.
+3. Drop each game into the folder for its system: `gb` for Game Boy, `gba` for Game Boy Advance, `snes` for Super Nintendo, `psx` for PlayStation, and so on.
+4. Eject the card safely, put it back in the console and turn it on.
+
+Game names are tidied automatically. "Super Mario Land (World) (Rev 1)" shows as "super mario land". Your files are not renamed.
+
+### The buttons
+
+| Do this | What happens |
+|---|---|
+| Tap **power** | Sleep, and wake again |
+| Hold **power** | Saves your game and turns off. Next time you turn on, you're back in that game |
+| Tap **Function** | Opens the menu |
+| Hold **Function** during a game | Saves and goes back to the game list |
+| Hold **Function**, press D-pad up or down | Brightness |
+| Volume buttons | Volume |
+
+In a game, the menu has three things: **save state**, **load state** and **close content** (leave the game).
+You rarely need them, because your game is saved for you whenever you leave it or turn off.
+
+### Wi-Fi
+
+1. From the list of systems, tap **Function**.
+2. Choose **options**, then **Wi-Fi**.
+3. Pick your network, type the password with the D-pad, and press **Start** to connect.
+
+The same screen lets you forget a network or turn Wi-Fi off.
+
+### Colours
+
+There are six looks: **Paper, Ink, Teal, Midnight, Plum** and **Sage**.
+Tap **Function**, choose **UI settings**, then **theme set**, and pick one.
+
+### If something goes wrong
+
+- **Nothing on screen after a few minutes:** flash the card again from step 2. If it still fails, try a different card.
+- **A game doesn't appear:** check it is in the right system folder on EASYROMS.
+- **A game won't start:** some systems, such as PlayStation, need extra system files that readOS can't include. Put yours in the `bios` folder on EASYROMS.
+- **To start over:** flash the card again. Copy your games and saves off EASYROMS first.
+
+---
+
+# For builders
+
+Everything below is for people changing readOS itself. It needs a Linux PC and a terminal.
+
+readOS is an overlay applied to a **copy** of `dArkOS_A10MINIv4_trixie_*.img`. Your original image and SD card stay untouched.
+
+Parts of this section are out of date and many "untested" notes below are now confirmed on the console.
 
 ## What it does
 

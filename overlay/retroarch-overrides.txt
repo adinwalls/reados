@@ -1,0 +1,69 @@
+retroarch|Beetle PCE Fast|pcengine
+retroarch|Beetle Supafaust|snes
+retroarch|Beetle Supafaust|sufami
+retroarch|Beetle SuperGrafx|pcengine
+retroarch|ChimeraSNES|snes
+retroarch|ChimeraSNES|sufami
+retroarch|DoubleCherryGB|gb
+retroarch|DoubleCherryGB|gbc
+retroarch|DuckStation|psx
+retroarch|FB Alpha 2012|arcade
+retroarch|FB Alpha 2012|neogeo
+retroarch|FCEUmm|nes
+retroarch|FinalBurn Neo|arcade
+retroarch|FinalBurn Neo|neogeo
+retroarch|Gambatte|gb
+retroarch|Gambatte|gbc
+retroarch|Gearsystem|gamegear
+retroarch|Gearsystem|mastersystem
+retroarch|Genesis Plus GX|gamegear
+retroarch|Genesis Plus GX|mastersystem
+retroarch|Genesis Plus GX|megadrive
+retroarch|Genesis Plus GX EX|gamegear
+retroarch|Genesis Plus GX EX|mastersystem
+retroarch|Genesis Plus GX EX|megadrive
+retroarch|Genesis Plus GX Wide|mastersystem
+retroarch|Genesis Plus GX Wide|megadrive
+retroarch|Geolith|neogeo
+retroarch|MAME|arcade
+retroarch|MAME 2003-Plus|arcade
+retroarch|MAME 2003-Plus|neogeo
+retroarch|Nestopia|nes
+retroarch|PicoDrive|gamegear
+retroarch|PicoDrive|mastersystem
+retroarch|PicoDrive|megadrive
+retroarch|QuickNES|nes
+retroarch|SMS Plus GX|gamegear
+retroarch|SMS Plus GX|mastersystem
+retroarch|SameBoy|gb
+retroarch|SameBoy|gbc
+retroarch|Snes9x|snes
+retroarch|Snes9x|sufami
+retroarch|Snes9x 2005|snes
+retroarch|Snes9x 2005|sufami
+retroarch|Snes9x 2010|snes
+retroarch|Snes9x 2010|sufami
+retroarch|SwanStation|psx
+retroarch|TGB Dual|gb
+retroarch|TGB Dual|gbc
+retroarch|VBA Next|gba
+retroarch|VBA-M|gba
+retroarch|armGBA|gb
+retroarch|armGBA|gba
+retroarch|armGBA|gbc
+retroarch|gpSP|gba
+retroarch|mGBA|gb
+retroarch|mGBA|gba
+retroarch|mGBA|gbc
+retroarch32|FB Alpha 2016|arcade
+retroarch32|FB Alpha 2018|arcade
+retroarch32|Genesis Plus GX Wide|megadrive
+retroarch32|PCSX-ReARMed|psx
+retroarch32|PCSX-ReARMed_rumble|psx
+retroarch32|PicoDrive|mastersystem
+retroarch32|PicoDrive|megadrive
+retroarch32|Snes9x 2002|snes
+retroarch32|Snes9x 2002|sufami
+retroarch32|Snes9x 2005|snes
+retroarch32|Snes9x 2005|sufami
+retroarch32|gpSP|gba

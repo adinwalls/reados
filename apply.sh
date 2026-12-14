@@ -1,0 +1,132 @@
+#!/bin/bash
+# Apply the minimal-dArkOS overlay to a rootfs.
+# Usage: sudo ./apply.sh /path/to/rootfs [/path/to/bootfat]
+# Run it against a COPY of the image, never your only card. See README.md.
+set -euo pipefail
+ROOT="${1:?usage: sudo $0 /path/to/rootfs [/path/to/bootfat]}"
+BOOTFAT="${2:-}"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+O="$HERE/overlay"
+[ -f "$ROOT/etc/os-release" ] && [ -d "$ROOT/home/ark" ] || { echo "not a dArkOS rootfs: $ROOT"; exit 1; }
+grep -q 'Debian' "$ROOT/etc/os-release" || { echo "unexpected OS"; exit 1; }
+UIDGID="$(stat -c '%u:%g' "$ROOT/home/ark")"
+
+echo "== 1/6 install daemons and services"
+install -m 755 "$O/usr/local/bin/darkkeys.py"    "$ROOT/usr/local/bin/darkkeys.py"
+install -m 755 "$O/usr/local/bin/holdtostart.sh" "$ROOT/usr/local/bin/holdtostart.sh"
+install -m 644 "$O/etc/systemd/system/darkkeys.service"    "$ROOT/etc/systemd/system/"
+install -m 644 "$O/etc/systemd/system/holdtostart.service" "$ROOT/etc/systemd/system/"
+install -m 755 "$O/usr/local/bin/darkoff.sh"  "$ROOT/usr/local/bin/darkoff.sh"
+install -m 755 "$O/usr/local/bin/darkboot.sh" "$ROOT/usr/local/bin/darkboot.sh"
+install -m 755 "$O/usr/local/bin/darkwifi.py"  "$ROOT/usr/local/bin/darkwifi.py"
+install -m 755 "$O/usr/local/bin/darknames.py" "$ROOT/usr/local/bin/darknames.py"
+mkdir -p "$ROOT/usr/local/share/darkos-minimal/fonts"
+install -m 644 "$O"/usr/local/share/darkos-minimal/fonts/* "$ROOT/usr/local/share/darkos-minimal/fonts/"
+mkdir -p "$ROOT/usr/local/share/darkos-minimal" "$ROOT/etc/systemd/system/emulationstation.service.d"
+install -m 644 "$O"/usr/local/share/darkos-minimal/*.jpg "$ROOT/usr/local/share/darkos-minimal/"
+install -m 644 "$O/etc/systemd/system/emulationstation.service.d/darkboot.conf" "$ROOT/etc/systemd/system/emulationstation.service.d/"
+ln -sf /etc/systemd/system/darkkeys.service    "$ROOT/etc/systemd/system/multi-user.target.wants/darkkeys.service"
+ln -sf /etc/systemd/system/holdtostart.service "$ROOT/etc/systemd/system/sysinit.target.wants/holdtostart.service"
+
+echo "== 2/6 menu: hide systems not in keep-systems.txt"
+ES="$ROOT/home/ark/.emulationstation/es_settings.cfg"
+KEEP=" $(grep -vE '^\s*(#|$)' "$O/keep-systems.txt" | tr '\n' ' ') "
+HIDDEN="$(grep -oP '(?<=<name>)[^<]+' "$ROOT/etc/emulationstation/es_systems.cfg" | awk -v keep="$KEEP" '!seen[$0]++ && index(keep," "$0" ")==0' | tr '\n' ';' | sed 's/;$//')"
+sed -i '/name="HiddenSystems"/d' "$ES"
+echo "<string name=\"HiddenSystems\" value=\"$HIDDEN\" />" >> "$ES"
+
+echo "== 3/6 themes: Paper, Ink, Teal, Midnight, Plum, Sage (Paper is the default)"
+THEMES="$ROOT/etc/emulationstation/themes"; mkdir -p "$ROOT/tempthemes"
+for t in "$THEMES"/* "$ROOT/home/ark/.emulationstation/themes"/*; do   # park any other theme so the picker shows only ours
+  [ -d "$t" ] && [ ! -d "$O/themes/$(basename "$t")" ] && mv "$t" "$ROOT/tempthemes/" 2>/dev/null || true
+done
+[ -L "$THEMES" ] && rm -f "$THEMES"   # stock image: dangling symlink to /roms/themes on the other partition
+mkdir -p "$THEMES"
+rm -rf "$THEMES/es-theme-paper" "$ROOT/tempthemes/es-theme-paper"      # old single theme with a colour picker
+for t in "$O"/themes/*/; do n="$(basename "$t")"; rm -rf "$THEMES/$n"; cp -a "$t" "$THEMES/$n"; done
+sed -i '/name="ThemeSet"/d; /name="TransitionStyle"/d; /name="subset.gameview"/d; /name="subset.colorset"/d; /name="CollectionSystemsAuto"/d; /name="UIMode"/d; /name="SplashScreen"/d' "$ES"
+{ echo '<string name="ThemeSet" value="Paper" />'
+  echo '<string name="CollectionSystemsAuto" value="favorites,recent" />'   # "last played" list in the main menu
+  echo '<bool name="SplashScreen" value="false" />'    # no dArkOS loading splash
+  echo '<string name="TransitionStyle" value="fade" />'; } >> "$ES"
+
+echo "== 4/6 tools: keep only keep-tools.txt, add the readOS Wi-Fi screen"
+SYS="$ROOT/opt/system"; mkdir -p "$SYS/.hidden"
+install -m 755 "$O/opt-system/Wi-Fi.sh" "$SYS/Wi-Fi.sh"      # dArkOS's own Wifi.sh moves to .hidden and stays as the fallback
+KEEPT="$(grep -vE '^\s*(#|$)' "$O/keep-tools.txt")"
+while IFS= read -r -d '' f; do
+  rel="${f#$SYS/}"
+  case "$rel" in .hidden/*) continue;; esac
+  if ! grep -Fxq "$rel" <<<"$KEEPT"; then mkdir -p "$SYS/.hidden/$(dirname "$rel")"; mv "$f" "$SYS/.hidden/$rel"; fi
+done < <(find "$SYS" -type f -name '*.sh' -print0)
+
+echo "== 5/6 RetroArch: auto save/resume, minimal Ozone menu in our font"
+setcfg() {  # setcfg FILE KEY VALUE: replace the line if present, otherwise append it
+  if grep -qE "^$2 = " "$1"; then sed -i -E "s|^$2 = .*|$2 = \"$3\"|" "$1"; else echo "$2 = \"$3\"" >> "$1"; fi
+}
+for RA in retroarch retroarch32; do
+  cfg="$ROOT/home/ark/.config/$RA/retroarch.cfg"
+  [ -f "$cfg" ] || continue
+  cp --update=none "$cfg" "$cfg.pre-minimal"
+  setcfg "$cfg" savestate_auto_save true
+  setcfg "$cfg" savestate_auto_load true
+  setcfg "$cfg" video_scale_integer false
+  setcfg "$cfg" video_shader_enable true
+  co="$ROOT/home/ark/.config/$RA/retroarch-core-options.cfg"      # original Game Boy games in classic green
+  if [ -f "$co" ]; then
+    setcfg "$co" gambatte_gb_colorization internal
+    setcfg "$co" gambatte_gb_internal_palette "GB - DMG"
+  fi
+  setcfg "$cfg" auto_shaders_enable true
+  while IFS= read -r line; do
+    case "$line" in ''|\#*) continue;; esac
+    k="${line%% = *}"; v="${line#* = }"; v="${v%\"}"; v="${v#\"}"
+    setcfg "$cfg" "$k" "$v"
+  done < "$O/retroarch-menu.cfg"
+  OZ="$ROOT/home/ark/.config/$RA/assets/ozone"   # swap Ozone's fonts for our lower-case Lora-based ones
+  if [ -d "$OZ" ]; then
+    for f in regular bold; do
+      [ -f "$OZ/$f.ttf.orig" ] || cp "$OZ/$f.ttf" "$OZ/$f.ttf.orig"
+    done
+    cp "$O/theme-assets/FolioLowercase-Regular.ttf" "$OZ/regular.ttf"
+    cp "$O/theme-assets/FolioLowercase-Bold.ttf"    "$OZ/bold.ttf"
+    [ -f "$OZ/png/retroarch.png.orig" ] || cp "$OZ/png/retroarch.png" "$OZ/png/retroarch.png.orig"
+    cp "$O/retroarch-blank-logo.png" "$OZ/png/retroarch.png"      # no RetroArch logo in the menu header
+  fi
+
+  # 1:1 PAR scaling per system (4:3 for NES and SNES), no integer scaling, as content-directory overrides (config/<core>/<rom folder>.cfg)
+  while IFS='|' read -r emu core dir; do
+    [ "$emu" = "$RA" ] || continue
+    ov="$ROOT/home/ark/.config/$RA/config/$core/$dir.cfg"
+    mkdir -p "$(dirname "$ov")"; touch "$ov"
+    case "$dir" in nes|snes|sufami) ar=0;; *) ar=21;; esac   # 0 = 4:3, 21 = 1:1 PAR
+    setcfg "$ov" aspect_ratio_index "$ar"
+    setcfg "$ov" video_scale_integer false
+    sed -i '/^quick_menu_show_/d' "$ov"      # an override must not bring hidden menu rows back
+    case "$dir" in      # built-in LCD grid for the original Game Boy, as a content-directory shader preset
+      gb) sh=lcd-grid-v2;; gba) sh=zfast-lcd;; *) sh="";;   # lcd-grid-v2 slowed Game Boy Advance on this chip; zfast-lcd is the light one
+    esac
+    [ -n "$sh" ] || rm -f "${ov%.cfg}.glslp"
+    if [ -n "$sh" ] && [ -f "$ROOT/home/ark/.config/$RA/shaders/shaders_glsl/handheld/$sh.glslp" ]; then
+      echo "#reference \"/home/ark/.config/$RA/shaders/shaders_glsl/handheld/$sh.glslp\"" > "${ov%.cfg}.glslp"
+    fi
+  done < "$O/retroarch-overrides.txt"
+done
+
+echo "== branding: readOS boot logo and splash, no dArkOS welcome text"
+rm -f "$ROOT"/home/ark/.config/.GameLoadingIMode*     # no dArkOS "please wait" picture when a game starts
+RES="$ROOT/usr/bin/emulationstation/resources"
+[ -f "$RES/splash.svg.orig" ] || cp "$RES/splash.svg" "$RES/splash.svg.orig"
+install -m 644 "$O/es-resources/splash.svg" "$RES/splash.svg"
+rm -f "$ROOT/etc/systemd/system/sysinit.target.wants/welcome-message.service"
+if [ -n "$BOOTFAT" ] && [ -f "$BOOTFAT/logo.bmp" ]; then
+  [ -f "$BOOTFAT/logo-darkos.bmp" ] || cp "$BOOTFAT/logo.bmp" "$BOOTFAT/logo-darkos.bmp"
+  cp "$O/boot/logo.bmp" "$BOOTFAT/logo.bmp"
+else
+  echo "   (boot logo not changed: pass the BOOT partition as a second argument)"
+fi
+
+echo "== 6/6 ownership"
+chown -R "$UIDGID" "$ROOT/home/ark/.emulationstation" "$ROOT/home/ark/.config/retroarch" "$ROOT/home/ark/.config/retroarch32" 2>/dev/null || true
+if [ -n "$BOOTFAT" ]; then echo "(boot partition at $BOOTFAT left as is; create an empty file named holdstart there to enable hold-to-start)"; fi
+echo "done."

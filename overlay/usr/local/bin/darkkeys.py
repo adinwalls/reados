@@ -1,0 +1,408 @@
+#!/usr/bin/env python3
+"""darkkeys - power button and Function-button behaviour for the minimal dArkOS build.
+
+Power button (grabbed exclusively so ogage no longer sees it):
+    tap                  -> suspend
+    hold HOLD_SECONDS    -> shut down (fires while still held)
+Function button (observed only, nothing grabbed):
+    tap -> opens the menu of whatever is in front: EmulationStation, RetroArch, PPSSPP, ...
+           by sending that program's own menu key from a virtual keyboard
+    hold EXIT_SECONDS alone while a game runs -> exit the game back to EmulationStation
+    used with other buttons -> untouched, so volume/brightness hotkeys keep working
+
+Everything it does is logged to /boot/darkkeys.log (the small FAT drive, readable from a PC with the
+card in it). The first 300 button events from every input device are logged with their code names,
+so the real Function-button code can be read from the log if the default is wrong.
+"""
+import fcntl, os, socket, struct, select, subprocess, threading, time, traceback
+from evdev import InputDevice, UInput, ecodes as e, list_devices
+
+HOLD_SECONDS = 1.2      # power hold to shut down
+TAP_SECONDS = 0.35      # Function tap max length
+EXIT_SECONDS = 1.5      # Function hold (alone) that exits the running game
+ES_MENU_BUTTON = 705    # BTN_TRIGGER_HAPPY2 = Start, which opens the EmulationStation menu
+FN_COMPANIONS = {312, 313}   # BTN_TL2/BTN_TR2: on the A10 mini V4 the Function button fires these too
+RESUME_FILE = "/home/ark/.config/darkresume.cmd"
+FN_BUTTON = 708         # BTN_TRIGGER_HAPPY5 = ogage's HOTKEY (the Function button). Check /boot/darkkeys.log
+LOG_EVENTS = 300        # how many raw button events to log (0 = none)
+CONF = "/home/ark/.config/.darkkeys.conf"   # optional KEY=VALUE overrides
+MENU_CONF = "/home/ark/.config/.darkkeys.menu"
+LOG_FILES = ["/boot/darkkeys.log", "/tmp/darkkeys.log"]
+# Process name -> key that opens that program's menu.
+#   retroarch*        input_menu_toggle = "f1" in retroarch.cfg                    (verified in config)
+#   PPSSPPSDL         Pause = 1-111, keyboard Escape, in controls.ini               (verified in config)
+#   drastic           controls_a[CONTROL_INDEX_MENU] = 109, the "m" key             (verified in config)
+#   gzdoom lzdoom ecwolf   Escape is the engine's default menu key                  (NOT in config; unverified)
+# Deliberately unmapped: mupen64plus (Esc quits the game) and emulators with no known keyboard menu
+# (flycast, duckstation, yabasanshiro, solarus, scummvm, ...). Add lines to MENU_CONF to map them.
+MENU_KEYS = {"retroarch": e.KEY_F1, "retroarch32": e.KEY_F1, "PPSSPPSDL": e.KEY_ESC,
+             "drastic": e.KEY_M, "gzdoom": e.KEY_ESC, "lzdoom": e.KEY_ESC, "ecwolf": e.KEY_ESC}
+SHELLS = {"bash", "sh", "dash", "sudo", "timeout", "perfmax", "perfnorm", "stdbuf", "gptokeyb"}
+
+
+def log(msg):
+    line = time.strftime("%H:%M:%S ") + msg
+    print(line, flush=True)
+    for path in LOG_FILES:
+        try:
+            if os.path.exists(path) and os.path.getsize(path) > 200000:
+                open(path, "w").close()
+            with open(path, "a") as f:
+                f.write(line + "\n")
+                f.flush(); os.fsync(f.fileno())     # survive a hard power cut
+            return
+        except Exception:
+            continue
+
+
+def load_conf():
+    global HOLD_SECONDS, TAP_SECONDS, EXIT_SECONDS, FN_BUTTON, LOG_EVENTS
+    try:
+        for line in open(CONF):
+            k, _, v = line.strip().partition("=")
+            if k == "HOLD_SECONDS": HOLD_SECONDS = float(v)
+            elif k == "TAP_SECONDS": TAP_SECONDS = float(v)
+            elif k == "EXIT_SECONDS": EXIT_SECONDS = float(v)
+            elif k == "LOG_EVENTS": LOG_EVENTS = int(v)
+            elif k == "FN_BUTTON": FN_BUTTON = int(v) if v.isdigit() else e.ecodes[v]
+    except Exception:
+        pass
+    try:   # optional per-program menu keys, one "processname=KEY_NAME" per line
+        for line in open(MENU_CONF):
+            k, _, v = line.strip().partition("=")
+            if k and v in e.ecodes: MENU_KEYS[k] = e.ecodes[v]
+    except Exception:
+        pass
+
+
+def run(cmd):
+    log("run: " + cmd)
+    subprocess.Popen(cmd, shell=True)
+
+
+def running(name):
+    return subprocess.run(["pgrep", "-x", name], capture_output=True).returncode == 0
+
+
+def key_name(code):
+    n = e.keys.get(code) or e.BTN.get(code)
+    if isinstance(n, list):
+        n = n[0]
+    return n or str(code)
+
+
+def es_pid():
+    """PID of the EmulationStation binary. Process names are cut to 15 characters, and the
+    launcher script shares the same cut name, so pgrep cannot find it: check the exe path."""
+    for p in os.listdir("/proc"):
+        if not p.isdigit():
+            continue
+        try:
+            if os.path.basename(os.readlink(f"/proc/{p}/exe")) == "emulationstation":
+                return p
+        except Exception:
+            pass
+    raise RuntimeError("no emulationstation process")
+
+
+def menu_key():
+    """Key that opens the menu of the program in front, or None if unknown."""
+    for name, key in MENU_KEYS.items():
+        if running(name):
+            log(f"menu: {name} running -> {key_name(key)}")
+            return key
+    try:   # EmulationStation with no child process = nothing launched
+        pid = es_pid()
+        kids = subprocess.run(["pgrep", "-P", pid], capture_output=True, text=True).stdout.strip()
+        if not kids:
+            log("menu: EmulationStation idle -> Start button")
+            return "ES"
+        log("menu: a game is running but its program has no menu key mapped")
+    except Exception as ex:
+        log(f"menu: emulationstation not found ({ex})")
+    return None
+
+
+def descendants(pid):
+    out = []
+    kids = subprocess.run(["pgrep", "-P", str(pid)], capture_output=True, text=True).stdout.split()
+    for k in kids:
+        out.append(int(k)); out += descendants(k)
+    return out
+
+
+def comm_of(pid):
+    try:
+        return open(f"/proc/{pid}/comm").read().strip()
+    except Exception:
+        return ""
+
+
+class LegacyUInput:
+    """Virtual keyboard through the old uinput write() API.
+    python-evdev uses UI_DEV_SETUP, which kernels before 4.5 (this one is 4.4) reject with EINVAL."""
+    def __init__(self, keys, name):
+        self.fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+        fcntl.ioctl(self.fd, 0x40045564, e.EV_KEY)          # UI_SET_EVBIT
+        fcntl.ioctl(self.fd, 0x40045564, e.EV_SYN)
+        for k in keys:
+            fcntl.ioctl(self.fd, 0x40045565, k)             # UI_SET_KEYBIT
+        dev = struct.pack("80sHHHHi", name.encode(), 0x03, 0x1, 0x1, 1, 0) + b"\0" * (4 * 64 * 4)
+        os.write(self.fd, dev)
+        fcntl.ioctl(self.fd, 0x5501)                        # UI_DEV_CREATE
+    def write(self, etype, code, val):
+        os.write(self.fd, struct.pack("llHHi", 0, 0, etype, code, val))
+    def syn(self):
+        self.write(e.EV_SYN, 0, 0)
+
+def make_keyboard():
+    keys = list(range(1, 249))
+    try:
+        return UInput({e.EV_KEY: keys}, name="darkkeys-virtual-keyboard")
+    except Exception as ex:
+        log(f"UInput failed ({ex}); using the legacy uinput interface")
+        return LegacyUInput(keys, "darkkeys-virtual-keyboard")
+
+def tap_key(ui, key):
+    ui.write(e.EV_KEY, key, 1); ui.syn()
+    time.sleep(0.08)
+    ui.write(e.EV_KEY, key, 0); ui.syn()
+
+
+def pids_of(name):
+    return [int(p) for p in subprocess.run(["pgrep", "-x", name], capture_output=True, text=True).stdout.split()]
+
+
+def game_running():
+    if running("retroarch") or running("retroarch32"):
+        return True
+    try:
+        return bool(descendants(es_pid()))
+    except Exception:
+        return False
+
+
+def save_resume():
+    """Remember the running RetroArch game so the next boot goes straight back into it."""
+    for name in ("retroarch", "retroarch32"):
+        for pid in pids_of(name):
+            try:
+                args = open(f"/proc/{pid}/cmdline", "rb").read().decode(errors="replace").split("\0")
+                args = [a for a in args if a]
+                core, rom = args[args.index("-L") + 1], args[-1]
+                with open(RESUME_FILE, "w") as f:
+                    f.write(f"{name}\n{core}\n{rom}\n")
+                    f.flush(); os.fsync(f.fileno())
+                os.chmod(RESUME_FILE, 0o666)
+                log(f"resume saved: {name} {os.path.basename(core)} {os.path.basename(rom)}")
+                return True
+            except Exception as ex:
+                log(f"resume: could not read game of {pid}: {ex}")
+    return False
+
+
+def exit_game(ui):
+    """Close the running game and let EmulationStation take over again. Returns False if no game."""
+    ra = pids_of("retroarch") + pids_of("retroarch32")
+    if ra:
+        log("exit: RetroArch, sending Esc twice")
+        for _ in range(2):          # quit_press_twice = true in retroarch.cfg; this is a clean quit
+            tap_key(ui, e.KEY_ESC); time.sleep(0.25)
+        victims = ra
+    else:
+        try:
+            tree = descendants(es_pid())
+        except Exception:
+            log("exit: emulationstation not found")
+            return False
+        if not tree:
+            log("exit: no game running")
+            return False
+        # kill the emulator itself, not the launcher script that cleans up after it
+        victims = [p for p in tree if comm_of(p) and comm_of(p) not in SHELLS]
+        log("exit: SIGTERM to " + ", ".join(f"{p}:{comm_of(p)}" for p in victims))
+        for pid in victims:
+            try: os.kill(pid, 15)
+            except Exception: pass
+    def reaper():                    # anything still alive 4 s later is killed hard
+        time.sleep(4)
+        for pid in victims:
+            if os.path.exists(f"/proc/{pid}"):
+                log(f"exit: SIGKILL {pid}")
+                try: os.kill(pid, 9)
+                except Exception: pass
+    threading.Thread(target=reaper, daemon=True).start()
+    return True
+
+
+def quit_when_contentless():
+    """"close content" in the in-game menu leaves RetroArch sitting in its own main menu.
+    Ask RetroArch over its local command port whether a game is still loaded; if not, quit it."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.settimeout(0.3)
+    addr = ("127.0.0.1", 55355)
+    while True:
+        time.sleep(0.5)
+        try:
+            if not (running("retroarch") or running("retroarch32")):
+                time.sleep(1.0)
+                continue
+            sock.sendto(b"GET_STATUS", addr)
+            reply = sock.recv(512).decode(errors="replace")
+            if "CONTENTLESS" in reply:
+                log("RetroArch has no game loaded: quitting it")
+                for _ in range(2):
+                    sock.sendto(b"QUIT", addr); time.sleep(0.2)
+                time.sleep(1.5)
+        except socket.timeout:
+            pass
+        except Exception as ex:
+            log(f"contentless check: {ex}")
+            time.sleep(5)
+
+
+def open_devices():
+    devs = []
+    for path in list_devices():
+        try:
+            d = InputDevice(path)
+            if d.name.startswith("darkkeys"):
+                continue
+            if e.EV_KEY in d.capabilities():
+                devs.append(d)
+        except Exception as ex:
+            log(f"skip {path}: {ex}")
+    return devs
+
+
+def main():
+    load_conf()
+    log(f"darkkeys start: FN_BUTTON={FN_BUTTON} ({key_name(FN_BUTTON)}) HOLD={HOLD_SECONDS} TAP={TAP_SECONDS} EXIT={EXIT_SECONDS}")
+    devs = []
+    for _ in range(30):                 # input devices can appear a little late
+        devs = open_devices()
+        if any(e.KEY_POWER in d.capabilities().get(e.EV_KEY, []) for d in devs):
+            break
+        time.sleep(1)
+    power = None
+    for d in devs:
+        has_power = e.KEY_POWER in d.capabilities().get(e.EV_KEY, [])
+        has_fn = FN_BUTTON in d.capabilities().get(e.EV_KEY, [])
+        log(f"device {d.path}: '{d.name}' power={has_power} function_button={has_fn}")
+        if has_power and power is None:
+            power = d
+    if power is None:
+        log("WARNING: no device with KEY_POWER found; power handling disabled")
+    else:
+        try:
+            power.grab()
+            log(f"grabbed power key on {power.path}")
+        except Exception as ex:
+            log(f"WARNING: could not grab {power.path}: {ex}; ogage will also handle the power key")
+    if not any(FN_BUTTON in d.capabilities().get(e.EV_KEY, []) for d in devs):
+        log(f"WARNING: no device reports code {FN_BUTTON}; press buttons and read the event lines below to find the real Function code")
+
+    try:
+        ui = make_keyboard()
+        log("virtual keyboard created")
+    except Exception as ex:
+        log(f"ERROR: cannot create virtual keyboard: {ex}")
+        raise
+
+    threading.Thread(target=quit_when_contentless, daemon=True).start()
+    fds = {d.fd: d for d in devs}
+    power_down = None; power_fired = False
+    fn_down = None; fn_dirty = False; fn_fired = False
+    logged = 0
+
+    while True:
+        waits = []
+        if power_down is not None and not power_fired:
+            waits.append(power_down + HOLD_SECONDS - time.monotonic())
+        if fn_down is not None and not fn_dirty and not fn_fired:
+            waits.append(fn_down + EXIT_SECONDS - time.monotonic())
+        timeout = max(0.0, min(waits)) if waits else None
+        r, _, _ = select.select(list(fds), [], [], timeout)
+
+        if power_down is not None and not power_fired and time.monotonic() - power_down >= HOLD_SECONDS:
+            power_fired = True
+            in_game = game_running()
+            log(f"power held: shutting down ({'in game' if in_game else 'menu'})")
+            try:
+                if not save_resume():
+                    try: os.remove(RESUME_FILE)
+                    except FileNotFoundError: pass
+                if exit_game(ui):            # close the game first so RetroArch writes its auto-save
+                    for _ in range(40):
+                        if not game_running():
+                            break
+                        time.sleep(0.1)
+                    log("power held: game closed")
+            except Exception as ex:
+                log(f"power held: could not close game ({ex})")
+            # own systemd unit: the shutdown must survive this service being restarted
+            mode = "game" if in_game else "menu"
+            run(f"systemd-run --no-block /usr/local/bin/darkoff.sh {mode} || /usr/local/bin/darkoff.sh {mode}")
+        if fn_down is not None and not fn_dirty and not fn_fired and time.monotonic() - fn_down >= EXIT_SECONDS:
+            fn_fired = True
+            log("Function held: exit game")
+            exit_game(ui)
+
+        for fd in r:
+            dev = fds[fd]
+            try:
+                events = list(dev.read())
+            except Exception as ex:
+                log(f"read error on {dev.path}: {ex}")
+                fds.pop(fd, None)
+                continue
+            for ev in events:
+                if ev.type != e.EV_KEY:
+                    continue
+                if LOG_EVENTS and logged < LOG_EVENTS and ev.value in (0, 1):
+                    logged += 1
+                    log(f"event {dev.name}: {key_name(ev.code)} ({ev.code}) {'down' if ev.value else 'up'}")
+                if dev is power and ev.code == e.KEY_POWER:
+                    if ev.value == 1:
+                        power_down, power_fired = time.monotonic(), False
+                    elif ev.value == 0:
+                        if power_down is not None and not power_fired:
+                            log("power tap: suspend")
+                            run("sudo systemctl suspend")
+                        power_down = None
+                elif ev.code == FN_BUTTON:
+                    if ev.value == 1:
+                        fn_down, fn_dirty, fn_fired = time.monotonic(), False, False
+                    elif ev.value == 0 and fn_down is not None:
+                        held = time.monotonic() - fn_down
+                        log(f"Function released after {held:.2f}s (dirty={fn_dirty} fired={fn_fired})")
+                        if not fn_dirty and not fn_fired and held <= TAP_SECONDS:
+                            key = menu_key()
+                            if key == "ES":      # ES ignores our keyboard, so press Start on the real gamepad
+                                try:
+                                    for v in (1, 0):
+                                        dev.write(e.EV_KEY, ES_MENU_BUTTON, v); dev.write(e.EV_SYN, 0, 0)
+                                        time.sleep(0.08)
+                                    log(f"injected {key_name(ES_MENU_BUTTON)} on {dev.name}")
+                                except Exception as ex:
+                                    log(f"could not inject Start: {ex}")
+                            elif key:
+                                tap_key(ui, key)
+                                log(f"sent {key_name(key)}")
+                        fn_down = None
+                elif ev.value == 1 and fn_down is not None and ev.code not in FN_COMPANIONS:
+                    fn_dirty = True     # another button pressed while Function held
+
+
+if __name__ == "__main__":
+    try:   # dArkOS runs "killall python3" after every game; a different process name keeps us alive
+        import ctypes
+        ctypes.CDLL(None).prctl(15, b"darkkeys", 0, 0, 0)
+    except Exception as ex:
+        log(f"could not rename process: {ex}")
+    while True:
+        try:
+            main()
+        except Exception:
+            log("CRASH:\n" + traceback.format_exc())
+            time.sleep(2)

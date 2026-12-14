@@ -1,0 +1,14 @@
+# Systems kept visible in the main menu (names from es_systems.cfg). Everything else is hidden,
+# not deleted, so it can be re-enabled. Edit this list to taste.
+nes
+snes
+gb
+gbc
+gba
+megadrive
+mastersystem
+gamegear
+pcengine
+psx
+arcade
+neogeo

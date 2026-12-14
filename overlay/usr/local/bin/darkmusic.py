@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""readOS music player: the now-playing screen. mpv does the playing; this draws the screen and takes the buttons.
+"""readOS music player: the now-playing screen. ffplay does the playing; this draws the screen and takes the buttons.
 
 EmulationStation is the browser: picking a song in the "music" list runs  darkmusic.py <file>,
 which plays that song's folder from that song onward.
@@ -14,16 +14,15 @@ The screen locks by itself after LOCK_AFTER seconds without a button while music
 Function and power belong to the darkkeys daemon; while this runs it passes them on as signals:
   SIGUSR2 = Function tap, SIGUSR1 = power tap, SIGHUP = Function held.
 
-Test hooks (PC): DARKMUSIC_MOCK=1 (no mpv) and the DARKWIFI_* hooks; scripted presses may include fn, power, unlock, wait.
+Test hooks (PC): DARKMUSIC_MOCK=1 (no ffplay) and the DARKWIFI_* hooks; scripted presses may include fn, power, unlock, wait.
 """
-import glob, json, os, signal, socket, subprocess, sys, time
+import glob, json, os, signal, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import darkwifi as ui                      # shared screen, fonts, colours and button reading
 
 MOCK = bool(os.environ.get("DARKMUSIC_MOCK"))
 PIDFILE = os.environ.get("DARKMUSIC_PID", "/tmp/darkmusic.pid")
-SOCK = "/tmp/darkmusic.sock"
 AUDIO = {".mp3", ".flac", ".ogg", ".opus", ".m4a", ".aac", ".wav", ".wma", ".ape", ".mpc"}
 LOCK_AFTER = 15.0
 TAP_GAP = 0.45                             # taps closer together than this count as one double or triple tap
@@ -49,68 +48,89 @@ def folder_playlist(path):
     return songs, (songs.index(first) if first else 0)
 
 
-class Mpv:
-    def __init__(self, songs, start):
-        self.songs, self.i, self.paused, self.t0 = songs, start, False, time.monotonic()
-        self.proc = self.sock = None
-        self.buf = b""
-        if MOCK:
-            return
-        try: os.unlink(SOCK)
-        except OSError: pass
-        listfile = "/tmp/darkmusic.m3u"
-        with open(listfile, "w") as f:
-            f.write("\n".join(songs) + "\n")
-        self.proc = subprocess.Popen(["mpv", "--no-video", "--no-terminal", "--audio-display=no", "--no-config",
-                                      "--input-ipc-server=" + SOCK, "--playlist-start=%d" % start, "--playlist=" + listfile],
-                                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        for _ in range(50):
-            try:
-                s = socket.socket(socket.AF_UNIX); s.connect(SOCK); s.settimeout(0.3); self.sock = s; break
-            except OSError:
-                time.sleep(0.1)
-        if not self.sock:
-            raise RuntimeError("mpv did not start")
-
-    def alive(self):
-        return True if MOCK else self.proc.poll() is None
-
-    def cmd(self, *args):
-        """Send one command; returns its 'data' (None on any trouble)."""
-        if MOCK:
-            if args[0] == "cycle": self.paused = not self.paused
-            elif args[0] == "playlist-next": self.i = min(self.i + 1, len(self.songs) - 1); self.t0 = time.monotonic()
-            elif args[0] == "playlist-prev": self.i = max(self.i - 1, 0); self.t0 = time.monotonic()
-            elif args[0] == "get_property":
-                return {"pause": self.paused, "playlist-pos": self.i, "time-pos": 83.0, "duration": 214.0,
-                        "media-title": os.path.splitext(os.path.basename(self.songs[self.i]))[0],
-                        "metadata": {"artist": "Test Artist", "album": "Test Album"}}.get(args[1])
-            return None
+def tags_of(path):
+    """Title, artist, album and length from the file itself (ffprobe). Falls back to the file name."""
+    out = {"title": "", "artist": "", "album": "", "dur": 0.0}
+    if MOCK:
+        out.update(artist="Test Artist", album="Test Album", dur=214.0)
+    else:
         try:
-            self.sock.sendall((json.dumps({"command": list(args), "request_id": 1}) + "\n").encode())
-            end = time.monotonic() + 0.4
-            while time.monotonic() < end:
-                while b"\n" in self.buf:
-                    line, self.buf = self.buf.split(b"\n", 1)
-                    try: msg = json.loads(line)
-                    except ValueError: continue
-                    if msg.get("request_id") == 1:
-                        return msg.get("data")
-                self.buf += self.sock.recv(65536)
+            r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration:format_tags:stream_tags", "-of", "json", path],
+                               capture_output=True, text=True, timeout=5)
+            j = json.loads(r.stdout or "{}")
+            tags = {}
+            for st in j.get("streams", []):                           # ogg/opus keep their tags on the stream
+                tags.update({k.lower(): v for k, v in (st.get("tags") or {}).items()})
+            fmt = j.get("format", {})
+            tags.update({k.lower(): v for k, v in (fmt.get("tags") or {}).items()})
+            out.update(title=tags.get("title", ""), artist=tags.get("artist", "") or tags.get("album_artist", ""),
+                       album=tags.get("album", ""), dur=float(fmt.get("duration") or 0))
         except Exception:
             pass
-        return None
+    if not out["title"]:
+        out["title"] = tidy(os.path.splitext(os.path.basename(path))[0])
+    return out
 
-    def get(self, name):
-        return self.cmd("get_property", name)
+
+class Player:
+    """Plays the list one song at a time with ffplay (ships with dArkOS). Pause freezes the ffplay process."""
+    def __init__(self, songs, start):
+        self.songs, self.i, self.paused, self.done = songs, start, False, False
+        self.proc, self.tags = None, {}
+        self.played, self.since = 0.0, time.monotonic()               # seconds played before the last pause / resume time
+        self.start_song()
+
+    def start_song(self):
+        self.kill()
+        self.tags = tags_of(self.songs[self.i])
+        self.paused, self.played, self.since = False, 0.0, time.monotonic()
+        if not MOCK:
+            self.proc = subprocess.Popen(["ffplay", "-nodisp", "-autoexit", "-vn", "-loglevel", "quiet", self.songs[self.i]],
+                                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def kill(self):
+        if self.proc and self.proc.poll() is None:
+            try:
+                self.proc.send_signal(signal.SIGCONT); self.proc.terminate(); self.proc.wait(timeout=2)
+            except Exception:
+                try: self.proc.kill()
+                except Exception: pass
+        self.proc = None
+
+    def tick(self):
+        """Move to the next song when one ends. False once the whole list has played."""
+        ended = (self.position() >= self.tags["dur"] > 0) if MOCK else (self.proc is not None and self.proc.poll() is not None)
+        if ended and not self.paused:
+            if self.i + 1 >= len(self.songs):
+                self.done = True
+            else:
+                self.i += 1; self.start_song()
+        return not self.done
+
+    def position(self):
+        return self.played + (0 if self.paused else time.monotonic() - self.since)
+
+    def toggle(self):
+        if self.paused:
+            self.since = time.monotonic()
+        else:
+            self.played = self.position()
+        self.paused = not self.paused
+        if self.proc and self.proc.poll() is None:
+            self.proc.send_signal(signal.SIGSTOP if self.paused else signal.SIGCONT)
+
+    def next(self):
+        if self.i + 1 < len(self.songs):
+            self.i += 1; self.start_song()
+
+    def prev(self):
+        if self.position() > 4 or self.i == 0:                        # like a CD player: first press restarts the song
+            self.start_song()
+        else:
+            self.i -= 1; self.start_song()
 
     def stop(self):
-        if MOCK: return
-        self.cmd("quit")
-        try: self.proc.wait(timeout=2)
-        except Exception:
-            try: self.proc.kill()
-            except Exception: pass
+        self.kill()
 
 
 class Backlight:
@@ -151,23 +171,15 @@ def main():
     s = ui.Screen(ui.PALETTES[theme])
     inp = ui.Input(s)
     light = Backlight()
-    mpv = None
+    mpv = None                             # the player
     try:
-        mpv = Mpv(songs, start)
+        mpv = Player(songs, start)
         open(PIDFILE, "w").write(str(os.getpid()))
         locked, last_input = False, time.monotonic()
         taps, last_tap = 0, 0.0
-        info, info_at = {}, 0.0
-        while mpv.alive():
+        while mpv.tick():
             now = time.monotonic()
-            if now - info_at > 0.5:                                   # ask mpv twice a second, not every frame
-                info_at = now
-                meta = mpv.get("metadata") or {}
-                meta = {k.lower(): v for k, v in meta.items()}
-                pos = mpv.get("playlist-pos")
-                info = {"title": meta.get("title") or tidy(mpv.get("media-title") or ""), "artist": meta.get("artist", ""),
-                        "album": meta.get("album", ""), "pos": mpv.get("time-pos"), "dur": mpv.get("duration"),
-                        "paused": bool(mpv.get("pause")), "n": (pos if isinstance(pos, int) else 0) + 1}
+            info = dict(mpv.tags, pos=min(mpv.position(), mpv.tags["dur"] or 1e9), paused=mpv.paused, n=mpv.i + 1)
 
             if not locked:
                 s.begin()
@@ -206,16 +218,16 @@ def main():
                 locked = not locked; light.set(not locked); last_input = now
             elif k == "unlock":
                 locked = False; light.set(True); last_input = now
-            elif k == "a": mpv.cmd("cycle", "pause"); info_at = 0
-            elif k == "right": mpv.cmd("playlist-next", "weak"); info_at = 0
-            elif k == "left": mpv.cmd("playlist-prev", "weak"); info_at = 0
+            elif k == "a": mpv.toggle()
+            elif k == "right": mpv.next()
+            elif k == "left": mpv.prev()
             if k and k != "fn":
                 last_input = now
             if taps and now - last_tap > TAP_GAP:                     # the taps have stopped: act on how many there were
-                if taps == 1: mpv.cmd("cycle", "pause")
-                elif taps == 2: mpv.cmd("playlist-next", "weak")
-                else: mpv.cmd("playlist-prev", "weak")
-                taps, info_at = 0, 0
+                if taps == 1: mpv.toggle()
+                elif taps == 2: mpv.next()
+                else: mpv.prev()
+                taps = 0
             if not locked and not info.get("paused") and now - last_input > LOCK_AFTER and not inp.scripted:
                 locked = True; light.set(False)
             if locked:

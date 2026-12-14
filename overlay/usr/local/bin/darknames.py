@@ -26,6 +26,8 @@ DB_FOR = {"gb": "gb", "gbc": "gbc", "gba": "gba", "nes": "nes", "famicom": "nes"
           "pcengine": "pcengine", "turbografx": "pcengine", "tg16": "pcengine"}
 START = time.monotonic()
 cache, cache_dirty = {}, False
+HIDDEN = os.environ.get("DARKNAMES_HIDDEN", "/home/ark/.config/darknames.hidden.json")
+hidden_by_us = set()            # full paths of duplicate copies this script hid, so it only ever un-hides its own
 
 
 def crc_of(data, db):
@@ -100,6 +102,19 @@ def looks_raw(name, stem):
     return (not name) or name == stem or "(" in name.replace("(Disc", "") or "[" in name or "_" in name
 
 
+REGION_ORDER = ["europe", "world", "usa", "australia", "japan"]      # European copies first: they run at the lower frame rate
+BAD = re.compile(r"\((beta|proto|demo|sample|pirate|unl|hack|kiosk|debug|aftermarket)[^)]*\)|\[[bhpto][0-9a-f]*\]", re.I)
+
+
+def rank(src, recognised, favourite):
+    """Lower is better: which copy of a game is most likely to work well."""
+    low = src.lower()
+    tags = " ".join(re.findall(r"\(([^)]*)\)", low))
+    region = next((i for i, r in enumerate(REGION_ORDER) if r in tags), len(REGION_ORDER))
+    rev = re.search(r"\(rev ([0-9a-z]+)\)", low)
+    return (not favourite, bool(BAD.search(src)), not recognised, region, -(int(rev.group(1), 36) if rev else 0), low)
+
+
 def process(folder, exts, db=None):
     files = []
     for root, dirs, names in os.walk(folder):
@@ -128,6 +143,31 @@ def process(folder, exts, db=None):
         print(f"{gl}: unreadable ({ex}); left alone"); return 0
     by_path = {g.findtext("path"): g for g in root.findall("game")}
     changed = 0
+    # duplicates: of several copies of one game, show the one most likely to work and hide the rest
+    groups = {}
+    for p, (src, c) in wanted.items():
+        groups.setdefault(c.lower(), []).append(p)
+    losers = set()
+    for same in groups.values():
+        if len(same) > 1:
+            fav = lambda p: by_path.get(p) is not None and by_path[p].findtext("favorite") == "true"
+            same.sort(key=lambda p: rank(wanted[p][0], p in known, fav(p)))
+            losers.update(same[1:])
+    for p in wanted:
+        full, g = os.path.join(folder, p[2:]), by_path.get(p)
+        if p in losers:
+            if g is None:
+                g = ET.SubElement(root, "game"); ET.SubElement(g, "path").text = p
+                ET.SubElement(g, "name").text = wanted[p][1]; by_path[p] = g
+            if g.findtext("hidden") != "true":
+                h = g.find("hidden")
+                if h is None: h = ET.SubElement(g, "hidden")
+                h.text = "true"; changed += 1
+            hidden_by_us.add(full)
+        elif full in hidden_by_us:                             # we hid it earlier and it is the best copy now
+            hidden_by_us.discard(full)
+            if g is not None and g.find("hidden") is not None:
+                g.remove(g.find("hidden")); changed += 1
     for p, (src, c) in wanted.items():
         stem = file_stem[p]
         g = by_path.get(p)
@@ -151,13 +191,16 @@ def process(folder, exts, db=None):
 
 
 def main():
+    global cache
     try:
         systems = ET.parse(ES_SYSTEMS).getroot().findall("system")
     except Exception as ex:
         print("cannot read", ES_SYSTEMS, ex); return
-    global cache
     try: cache = json.load(open(CACHE))
     except Exception: cache = {}
+    try: hidden_by_us.update(json.load(open(HIDDEN)))
+    except Exception: pass
+    before = set(hidden_by_us)
     done = set()
     for s in systems:
         name, path = s.findtext("name") or "", (s.findtext("path") or "").rstrip("/")
@@ -170,6 +213,12 @@ def main():
             if n: print(f"{name}: {n} names tidied")
         except Exception as ex:
             print(f"{name}: skipped ({ex})")
+    if hidden_by_us != before and not DRY:
+        try:
+            with open(HIDDEN + ".tmp", "w") as f: json.dump(sorted(x for x in hidden_by_us if os.path.exists(x)), f)
+            os.replace(HIDDEN + ".tmp", HIDDEN)
+        except Exception as ex:
+            print("hidden list not saved:", ex)
     if cache_dirty and not DRY:
         live = {k: v for k, v in cache.items() if os.path.exists(k.rsplit("|", 2)[0])}     # forget deleted games
         try:

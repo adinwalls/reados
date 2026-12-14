@@ -48,10 +48,11 @@ done
 mkdir -p "$THEMES"
 rm -rf "$THEMES/es-theme-paper" "$ROOT/tempthemes/es-theme-paper"      # old single theme with a colour picker
 for t in "$O"/themes/*/; do n="$(basename "$t")"; rm -rf "$THEMES/$n"; cp -a "$t" "$THEMES/$n"; done
-sed -i '/name="ThemeSet"/d; /name="TransitionStyle"/d; /name="subset.gameview"/d; /name="subset.colorset"/d; /name="CollectionSystemsAuto"/d; /name="UIMode"/d; /name="SplashScreen"/d' "$ES"
+sed -i '/name="ThemeSet"/d; /name="TransitionStyle"/d; /name="subset.gameview"/d; /name="subset.colorset"/d; /name="CollectionSystemsAuto"/d; /name="UIMode"/d; /name="SplashScreen"/d; /name="ShowHiddenFiles"/d' "$ES"
 { echo '<string name="ThemeSet" value="Paper" />'
   echo '<string name="CollectionSystemsAuto" value="favorites,recent" />'   # "last played" list in the main menu
   echo '<bool name="SplashScreen" value="false" />'    # no dArkOS loading splash
+  echo '<bool name="ShowHiddenFiles" value="false" />' # duplicate copies of a game stay out of the lists
   echo '<string name="TransitionStyle" value="fade" />'; } >> "$ES"
 
 echo "== 4/6 tools: keep only keep-tools.txt, add the readOS Wi-Fi screen"

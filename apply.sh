@@ -131,9 +131,7 @@ for RA in retroarch retroarch32; do
     setcfg "$ov" aspect_ratio_index "$ar"
     setcfg "$ov" video_scale_integer false
     sed -i '/^quick_menu_show_/d' "$ov"      # an override must not bring hidden menu rows back
-    case "$dir" in      # built-in LCD grid for Game Boy and Game Boy Color (the green tint is a core option and only touches original Game Boy games), as a content-directory shader preset
-      gb|gbc) sh=lcd-grid-v2;; gba) sh=zfast-lcd;; *) sh="";;   # lcd-grid-v2 slowed Game Boy Advance on this chip; zfast-lcd is the light one
-    esac
+    sh=""      # 0.1.0 ships with no screen filters (the Game Boy green is a core option, set above); to bring one back, set sh per folder here, e.g. gb|gbc) sh=lcd-grid-v2;; gba) sh=zfast-lcd;;
     [ -n "$sh" ] || rm -f "${ov%.cfg}.glslp"
     if [ -n "$sh" ] && [ -f "$ROOT/home/ark/.config/$RA/shaders/shaders_glsl/handheld/$sh.glslp" ]; then
       echo "#reference \"/home/ark/.config/$RA/shaders/shaders_glsl/handheld/$sh.glslp\"" > "${ov%.cfg}.glslp"

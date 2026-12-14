@@ -12,7 +12,7 @@ One typeface. No clutter. Turn it on and you are back in your game.
 ## Why you'll like it
 
 - **Pick up where you left off.** Hold the power button and your game is saved. Turn it on again and you are back in the same spot.
-- **Nothing to configure.** Screen shape, filters and saving are already set for every system.
+- **Nothing to configure.** Screen shape and saving are already set for every system.
 - **One button for the menu.** Tap Function anywhere. Hold it to leave a game.
 - **Clean names.** "Super Mario Land (World) (Rev 1)" simply reads "super mario land". Even a badly named file is recognised and shown by its real title.
 - **A Wi-Fi screen that makes sense.** Pick a network, type the password, done.

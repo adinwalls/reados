@@ -14,7 +14,7 @@ One typeface. No clutter. Turn it on and you are back in your game.
 - **Pick up where you left off.** Hold the power button and your game is saved. Turn it on again and you are back in the same spot.
 - **Nothing to configure.** Screen shape, filters and saving are already set for every system.
 - **One button for the menu.** Tap Function anywhere. Hold it to leave a game.
-- **Clean names.** "Super Mario Land (World) (Rev 1)" simply reads "super mario land".
+- **Clean names.** "Super Mario Land (World) (Rev 1)" simply reads "super mario land". Even a badly named file is recognised and shown by its real title.
 - **A Wi-Fi screen that makes sense.** Pick a network, type the password, done.
 - **Six colours.** From paper white to midnight blue.
 
@@ -111,6 +111,7 @@ Tap **Function**, choose **UI settings**, then **theme set**, and pick one.
 ---
 
 readOS is built on [dArkOS](https://github.com/christianhaitian/dArkOS), and its typeface is based on Lora (SIL Open Font Licence).
+Game titles are recognised using the No-Intro lists from [libretro-database](https://github.com/libretro/libretro-database) (CC-BY-SA 4.0).
 It contains no games and no console system files.
 
 Want to change readOS itself? See [BUILDING.md](BUILDING.md).

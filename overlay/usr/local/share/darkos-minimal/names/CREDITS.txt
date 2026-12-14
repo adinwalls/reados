@@ -1,0 +1,2 @@
+Game title lists built from the No-Intro .dat files in github.com/libretro/libretro-database (metadat/no-intro),
+licensed CC-BY-SA 4.0. Reduced here to "checksum, title" pairs by tools/build_names.py.

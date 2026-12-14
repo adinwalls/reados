@@ -114,4 +114,6 @@ readOS is built on [dArkOS](https://github.com/christianhaitian/dArkOS), and its
 Game titles are recognised using the No-Intro lists from [libretro-database](https://github.com/libretro/libretro-database) (CC-BY-SA 4.0).
 It contains no games and no console system files.
 
+readOS is free and must not be sold, on its own or on a card. Full credits and licences are in [CREDITS.md](CREDITS.md).
+
 Want to change readOS itself? See [BUILDING.md](BUILDING.md).

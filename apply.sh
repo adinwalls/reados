@@ -51,6 +51,7 @@ if ls "$O"/usr/local/share/darkos-minimal/names/*.tsv >/dev/null 2>&1; then     
 fi
 mkdir -p "$ROOT/usr/local/share/darkos-minimal" "$ROOT/etc/systemd/system/emulationstation.service.d"
 install -m 644 "$O"/usr/local/share/darkos-minimal/*.jpg "$ROOT/usr/local/share/darkos-minimal/"
+install -m 644 "$HERE/LICENSE" "$HERE/CREDITS.md" "$HERE/VERSION" "$ROOT/usr/local/share/darkos-minimal/" 2>/dev/null || true      # credits and licences travel with the image
 install -m 644 "$O/etc/systemd/system/emulationstation.service.d/darkboot.conf" "$ROOT/etc/systemd/system/emulationstation.service.d/"
 ln -sf /etc/systemd/system/darkkeys.service    "$ROOT/etc/systemd/system/multi-user.target.wants/darkkeys.service"
 ln -sf /etc/systemd/system/holdtostart.service "$ROOT/etc/systemd/system/sysinit.target.wants/holdtostart.service"

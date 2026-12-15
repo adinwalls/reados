@@ -86,9 +86,13 @@ sed -i '/name="ThemeSet"/d; /name="TransitionStyle"/d; /name="subset.gameview"/d
   echo '<bool name="ShowHiddenFiles" value="false" />' # duplicate copies of a game stay out of the lists
   echo '<string name="TransitionStyle" value="fade" />'; } >> "$ES"
 
-echo "== 4/6 tools: keep only keep-tools.txt, add the readOS Wi-Fi screen"
+echo "== 4/6 tools: keep only keep-tools.txt, add the readOS Wi-Fi screen and updater"
 SYS="$ROOT/opt/system"; mkdir -p "$SYS/.hidden"
 install -m 755 "$O/opt-system/Wi-Fi.sh" "$SYS/Wi-Fi.sh"      # dArkOS's own Wifi.sh moves to .hidden and stays as the fallback
+if [ -f "$SYS/Update.sh" ] && ! grep -q "readOS updater" "$SYS/Update.sh"; then      # dArkOS's updater: kept out of the menu, its updates know nothing about readOS
+  mv "$SYS/Update.sh" "$SYS/.hidden/Update.sh"
+fi
+install -m 755 "$O/opt-system/Update.sh" "$SYS/Update.sh"      # readOS's own updater (see updates/ in the repository)
 KEEPT="$(grep -vE '^\s*(#|$)' "$O/keep-tools.txt")"
 while IFS= read -r -d '' f; do
   rel="${f#$SYS/}"

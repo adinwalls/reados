@@ -96,6 +96,13 @@ You rarely need them, because your game is saved for you whenever you leave it o
 
 The same screen lets you forget a network or turn Wi-Fi off.
 
+### Updates
+
+1. Connect to Wi-Fi.
+2. Tap **Function**, choose **options**, then **update**.
+
+readOS checks for a newer version and installs it. Your games and saves stay where they are.
+
 ### Colours
 
 There are six looks: **Paper, Ink, Teal, Midnight, Plum** and **Sage**.

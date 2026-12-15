@@ -16,6 +16,23 @@ sudo ./build.sh ~/Downloads/dArkOS_A10MINIv4_trixie_11172026.img
 
 The result is `dist/readOS-<version>-A10MINIv4.img.xz`, with a `.sha256` file next to it.
 
+## Publish an update to consoles
+
+The console's **update** menu item reads two files from this repository's `main` branch:
+
+- `updates/latest`: line 1 is the newest version, line 2 the checksum of the update script.
+- `updates/update.sh`: the script a console runs, as root, when its own version is older.
+
+To ship an update: write the steps into `updates/update.sh` (it must work from any older version), raise `VERSION`, then run:
+
+```bash
+tools/update_latest.sh
+```
+
+Commit and push. Consoles are offered the update as soon as it is on `main`, so test first on another branch: a card whose BOOT partition holds a file named `reados-channel` containing a branch name follows that branch instead.
+
+The console's log of its last check is `reados-update.log` on the BOOT partition.
+
 ## What it does
 
 | Goal | Change | Status |

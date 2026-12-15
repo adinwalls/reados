@@ -15,5 +15,22 @@ if [ -f "$f" ]; then
 fi
 mkdir -p /roms/music 2>/dev/null      # where songs go; the "music" entry appears once it holds some
 # Tidy the game names shown in the lists (EmulationStation is not running yet, so this is safe).
-timeout 60 /usr/local/bin/darknames.py > /tmp/darknames.log 2>&1
+# Usually this takes a moment. When new games make it slow, say so instead of leaving the screen blank.
+NAMES="${DARKBOOT_NAMES:-/usr/local/bin/darknames.py}"
+IMG=/usr/local/share/darkos-minimal/tidying.jpg
+timeout 60 "$NAMES" > /tmp/darknames.log 2>&1 &
+np=$!; vp=""
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do     # give it 1.5 seconds to finish quietly
+  kill -0 "$np" 2>/dev/null || break
+  sleep 0.1
+done
+if kill -0 "$np" 2>/dev/null && [ -f "$IMG" ] && command -v image-viewer >/dev/null; then
+  image-viewer "$IMG" > /dev/null 2>&1 &
+  vp=$!
+fi
+wait "$np"
+if [ -n "$vp" ]; then
+  kill "$vp" 2>/dev/null; wait "$vp" 2>/dev/null
+  { printf "\033c" > /dev/tty1; } 2>/dev/null
+fi
 exit 0

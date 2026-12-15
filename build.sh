@@ -62,9 +62,17 @@ done
 [ -f "$MNT/root/usr/local/share/darkos-minimal/CREDITS.md" ] || { echo "credits were not installed"; exit 1; }
 echo "   clean"
 sync
+# Deleted cores and folders still sit in the image as old data, which would be compressed into the download.
+# Releasing the free space turns it into blank areas, so the download shrinks.
+if fstrim -v "$MNT/root"; then
+  sync
+else
+  echo "   !! could not release free space: the download will be larger than it needs to be"
+fi
 umount "$MNT/root"; umount "$MNT/boot"
 losetup -d "$LOOP"; LOOP=""
 
+echo "   image holds $(du -h "$IMG" | cut -f1) of data before compression"
 echo "== 5/5 compress (several minutes)"
 xz -9 -T0 "$IMG"                       # replaces the .img with .img.xz; balenaEtcher flashes .img.xz directly
 ( cd "$DIST" && sha256sum "$NAME.img.xz" > "$NAME.img.xz.sha256" )

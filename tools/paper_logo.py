@@ -3,13 +3,12 @@
 Reads a black-on-white 24-bit logo.bmp and scales each colour channel so white becomes PAPER.
 Usage: paper_logo.py <white-background logo.bmp> <out.bmp> [preview.png [RRGGBB for the preview]]
 
-The boot logo is drawn by the bootloader with the backlight at full power, before the system applies its own
-brightness (which starts at 80 of 255). The same colour therefore looks far brighter here than in the menus,
-so the file is much darker than the menu's paper colour (ECE9E1) to look about the same on the console.
-The preview picture uses the menu colour, because that is how it is meant to look."""
+The boot logo is drawn by the bootloader, apparently with the backlight at full power, before the system applies
+its own brightness (which starts at 80 of 255). So the same colour looks brighter here than in the menus.
+A darker file to offset that (8E8A80) was tried but never checked on a console; the logo uses the menu colour."""
 import struct, sys, zlib
 
-PAPER = (0x8E, 0x8A, 0x80)          # red, green, blue: see the note above
+PAPER = (0xEC, 0xE9, 0xE1)          # red, green, blue: the menu's paper colour
 LOOKS_LIKE = (0xEC, 0xE9, 0xE1)     # the menu's paper colour, used for the preview
 
 src, out = sys.argv[1], sys.argv[2]

@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 A, OUT = sys.argv[1], sys.argv[2]
 W, H = 720, 540
 PAL = {  # bg, fg, mute   (same values as build_theme.py)
-    "Paper": ("BCB6A8", "111111", "525252"), "Ink": ("0B0B0C", "F5F5F2", "8C8C88"),
+    "Paper": ("ECE9E1", "111111", "6E6E6E"), "Ink": ("0B0B0C", "F5F5F2", "8C8C88"),
     "Teal": ("0A3A3D", "F6F1DC", "7FB7B1"), "Midnight": ("0E1630", "EEF1FA", "8D97B8"),
     "Plum": ("2A1230", "FFE9DC", "B792B0"), "Sage": ("E4EADF", "1F2A22", "6B7A6E"),
 }

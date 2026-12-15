@@ -4,7 +4,7 @@ Reads a black-on-white 24-bit logo.bmp and scales each colour channel so white b
 Usage: paper_logo.py <white-background logo.bmp> <out.bmp> [preview.png]"""
 import struct, sys, zlib
 
-PAPER = (0xC8, 0xC2, 0xB4)          # red, green, blue: dull, slightly warm, like an e-reader page
+PAPER = (0xBC, 0xB6, 0xA8)          # red, green, blue: dull, slightly warm, like an e-reader page
 
 src, out = sys.argv[1], sys.argv[2]
 d = bytearray(open(src, "rb").read())

@@ -5,7 +5,7 @@ Colours are written out as plain hex, so nothing depends on theme variables."""
 import sys, os
 
 PALETTES = {  # bg, fg, mute, accent, selection band, hairline
- "paper":    ("C8C2B4", "111111", "5C5C5C", "111111", "BCB6A9", "A7A296"),
+ "paper":    ("BCB6A8", "111111", "525252", "111111", "B1AB9E", "9D988C"),
  "ink":      ("0B0B0C", "F5F5F2", "8C8C88", "F5F5F2", "1D1D1F", "3A3A3C"),
  "teal":     ("0A3A3D", "F6F1DC", "7FB7B1", "F4C430", "0F4B4F", "1D6065"),
  "midnight": ("0E1630", "EEF1FA", "8D97B8", "FF6B5B", "18234A", "2A3868"),

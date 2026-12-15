@@ -12,9 +12,9 @@
     </menuText>
     <menuText name="menutext">
       <fontPath>./assets/FolioLowercase-Regular.ttf</fontPath><fontSize>0.062</fontSize>
-      <color>5C5C5C</color><selectedColor>111111</selectedColor>
-      <selectorColor>BCB6A9</selectorColor><selectorColorEnd>BCB6A9</selectorColorEnd>
-      <separatorColor>A7A296</separatorColor>
+      <color>525252</color><selectedColor>111111</selectedColor>
+      <selectorColor>B1AB9E</selectorColor><selectorColorEnd>B1AB9E</selectorColorEnd>
+      <separatorColor>9D988C</separatorColor>
     </menuText>
     <menuTextSmall name="menutextsmall">
       <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath><fontSize>0.04</fontSize>
@@ -22,7 +22,7 @@
     <menuBackground name="menubg">
       <path>./assets/frame.png</path>
       <cornerSize>40 40</cornerSize>
-      <color>C8C2B4FF</color>
+      <color>BCB6A8FF</color>
     </menuBackground>
   </view>
 
@@ -30,7 +30,7 @@
     <image name="staticBackground">
       <path>./assets/white.png</path>
       <pos>0 0</pos><size>1 1</size><origin>0 0</origin>
-      <color>C8C2B4FF</color><zIndex>0</zIndex>
+      <color>BCB6A8FF</color><zIndex>0</zIndex>
     </image>
     <carousel name="systemcarousel">
       <type>vertical</type>
@@ -54,13 +54,13 @@
     <text name="systemInfo">
       <pos>0.08 0.84</pos><size>0.84 0.06</size>
       <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath><fontSize>0.036</fontSize>
-      <color>5C5C5CFF</color><backgroundColor>00000000</backgroundColor>
+      <color>525252FF</color><backgroundColor>00000000</backgroundColor>
       <alignment>left</alignment>
     </text>
     <helpsystem name="help">
       <pos>0.08 0.94</pos>
-      <textColor>5C5C5CFF</textColor>
-      <iconColor>5C5C5CFF</iconColor>
+      <textColor>525252FF</textColor>
+      <iconColor>525252FF</iconColor>
       <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath>
       <fontSize>0.03</fontSize>
     </helpsystem>
@@ -70,7 +70,7 @@
     <image name="background" extra="true">
       <path>./assets/white.png</path>
       <pos>0 0</pos><size>1 1</size><origin>0 0</origin>
-      <color>C8C2B4FF</color>
+      <color>BCB6A8FF</color>
       <zIndex>0</zIndex>
     </image>
     <text name="md_lbl_rating, md_lbl_releasedate, md_lbl_developer, md_lbl_publisher, md_lbl_genre, md_lbl_players, md_lbl_lastplayed, md_lbl_playcount, md_developer, md_publisher, md_genre, md_players, md_playcount, md_description">
@@ -89,8 +89,8 @@
   <view name="basic, detailed, grid">
     <helpsystem name="help">
       <pos>0.08 0.94</pos>
-      <textColor>5C5C5CFF</textColor>
-      <iconColor>5C5C5CFF</iconColor>
+      <textColor>525252FF</textColor>
+      <iconColor>525252FF</iconColor>
       <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath>
       <fontSize>0.03</fontSize>
     </helpsystem>
@@ -108,13 +108,13 @@
       <pos>0.08 0.07</pos><size>0.84 0.08</size><origin>0 0</origin>
       <alignment>left</alignment>
       <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath><fontSize>0.048</fontSize>
-      <color>5C5C5CFF</color><zIndex>3</zIndex>
+      <color>525252FF</color><zIndex>3</zIndex>
     </text>
     <textlist name="gamelist">
       <pos>0.08 0.18</pos><size>0.84 0.7</size><origin>0 0</origin>
       <alignment>left</alignment><horizontalMargin>0</horizontalMargin>
       <fontPath>./assets/FolioLowercase-Bold.ttf</fontPath><fontSize>0.066</fontSize><lineSpacing>1.5</lineSpacing>
-      <primaryColor>5C5C5CFF</primaryColor><secondaryColor>5C5C5CFF</secondaryColor>
+      <primaryColor>525252FF</primaryColor><secondaryColor>525252FF</secondaryColor>
       <selectedColor>111111FF</selectedColor>
       <selectorColor>00000000</selectorColor><selectorColorEnd>00000000</selectorColorEnd>
       <zIndex>3</zIndex>

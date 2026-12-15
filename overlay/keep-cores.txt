@@ -1,0 +1,62 @@
+# RetroArch cores kept in a release image. build.sh deletes every other core (apply.sh alone never deletes cores).
+# Format: <emulator> <core name without _libretro.so>. retroarch = 64-bit, retroarch32 = 32-bit.
+# The first core listed for a system in es_systems.cfg is its default, so those must stay.
+
+# Nintendo
+retroarch nestopia
+retroarch fceumm
+retroarch snes9x
+retroarch snes9x2005
+retroarch32 snes9x2002
+retroarch32 snes9x2005
+retroarch gambatte
+retroarch sameboy
+retroarch mgba_rumble
+retroarch mgba
+retroarch gpsp
+retroarch32 gpsp
+retroarch32 parallel_n64
+retroarch parallel_n64
+retroarch mupen64plus_next
+retroarch mupen64plus
+retroarch mednafen_vb
+retroarch pokemini
+retroarch gw
+
+# Sega (no Saturn: it runs poorly on this chip)
+retroarch genesis_plus_gx
+retroarch picodrive
+retroarch32 picodrive
+retroarch32 flycast32_rumble
+retroarch flycast_rumble
+retroarch flycast
+
+# Sony
+retroarch32 pcsx_rearmed_rumble
+retroarch32 pcsx_rearmed
+retroarch duckstation
+retroarch ppsspp
+
+# Arcade and Neo Geo
+retroarch fbneo
+retroarch mame2003_plus
+retroarch geolith
+
+# Small extras
+retroarch mednafen_pce_fast
+retroarch mednafen_supergrafx
+retroarch mednafen_ngp
+retroarch race
+retroarch mednafen_wswan
+retroarch32 handy
+retroarch handy
+retroarch mednafen_lynx
+retroarch stella2014
+retroarch prosystem
+retroarch32 coolcv
+retroarch gearcoleco
+retroarch bluemsx
+retroarch fake08
+retroarch tic80
+retroarch prboom
+retroarch dosbox_pure

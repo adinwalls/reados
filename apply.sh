@@ -56,6 +56,11 @@ install -m 644 "$O/etc/systemd/system/emulationstation.service.d/darkboot.conf" 
 ln -sf /etc/systemd/system/darkkeys.service    "$ROOT/etc/systemd/system/multi-user.target.wants/darkkeys.service"
 ln -sf /etc/systemd/system/holdtostart.service "$ROOT/etc/systemd/system/sysinit.target.wants/holdtostart.service"
 
+if [ "${TRIM_CORES:-0}" = 1 ]; then      # release images only (set by build.sh): an existing card keeps all its cores
+  echo "== trim: keep only the cores in keep-cores.txt"
+  python3 "$HERE/tools/trim_cores.py" "$ROOT" "$O/keep-cores.txt" "$O/keep-systems.txt"
+fi
+
 echo "== 2/6 menu: hide systems not in keep-systems.txt"
 ES="$ROOT/home/ark/.emulationstation/es_settings.cfg"
 KEEP=" $(grep -vE '^\s*(#|$)' "$O/keep-systems.txt" | tr '\n' ' ') "

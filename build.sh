@@ -48,7 +48,7 @@ if [ -e "$MNT/root/usr/local/bin/darkkeys.py" ]; then
 fi
 
 echo "== 3/5 apply readOS $VERSION"
-"$HERE/apply.sh" "$MNT/root" "$MNT/boot"
+TRIM_CORES=1 "$HERE/apply.sh" "$MNT/root" "$MNT/boot"
 
 echo "== 4/5 check nothing personal is inside"
 BAD=0

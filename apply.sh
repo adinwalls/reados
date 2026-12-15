@@ -59,6 +59,8 @@ ln -sf /etc/systemd/system/holdtostart.service "$ROOT/etc/systemd/system/sysinit
 if [ "${TRIM_CORES:-0}" = 1 ]; then      # release images only (set by build.sh): an existing card keeps all its cores
   echo "== trim: keep only the cores in keep-cores.txt"
   python3 "$HERE/tools/trim_cores.py" "$ROOT" "$O/keep-cores.txt" "$O/keep-systems.txt"
+  echo "== trim: game folders only for systems in keep-systems.txt"
+  python3 "$HERE/tools/trim_roms.py" "$ROOT" "$O/keep-systems.txt"
 fi
 
 echo "== 2/6 menu: hide systems not in keep-systems.txt"

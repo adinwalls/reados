@@ -20,7 +20,7 @@ THEMES = os.environ.get("DARKWIFI_THEMES", "/etc/emulationstation/themes")
 ES_SETTINGS = "/home/ark/.emulationstation/es_settings.cfg"
 
 PALETTES = {  # bg, fg, mute, selection band, hairline   (same values as tools/build_theme.py)
-    "Paper":    ("D8D3C6", "111111", "6E6E6E", "CBC6BA", "B4B0A5"),
+    "Paper":    ("C8C2B4", "111111", "5C5C5C", "BCB6A9", "A7A296"),
     "Ink":      ("0B0B0C", "F5F5F2", "8C8C88", "1D1D1F", "3A3A3C"),
     "Teal":     ("0A3A3D", "F6F1DC", "7FB7B1", "0F4B4F", "1D6065"),
     "Midnight": ("0E1630", "EEF1FA", "8D97B8", "18234A", "2A3868"),

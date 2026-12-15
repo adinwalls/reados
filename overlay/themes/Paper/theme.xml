@@ -13,8 +13,8 @@
     <menuText name="menutext">
       <fontPath>./assets/FolioLowercase-Regular.ttf</fontPath><fontSize>0.062</fontSize>
       <color>6E6E6E</color><selectedColor>111111</selectedColor>
-      <selectorColor>EFEFEF</selectorColor><selectorColorEnd>EFEFEF</selectorColorEnd>
-      <separatorColor>CFCFCF</separatorColor>
+      <selectorColor>DEDAD0</selectorColor><selectorColorEnd>DEDAD0</selectorColorEnd>
+      <separatorColor>C5C1B7</separatorColor>
     </menuText>
     <menuTextSmall name="menutextsmall">
       <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath><fontSize>0.04</fontSize>
@@ -22,7 +22,7 @@
     <menuBackground name="menubg">
       <path>./assets/frame.png</path>
       <cornerSize>40 40</cornerSize>
-      <color>FFFFFFFF</color>
+      <color>ECE9E1FF</color>
     </menuBackground>
   </view>
 
@@ -30,7 +30,7 @@
     <image name="staticBackground">
       <path>./assets/white.png</path>
       <pos>0 0</pos><size>1 1</size><origin>0 0</origin>
-      <color>FFFFFFFF</color><zIndex>0</zIndex>
+      <color>ECE9E1FF</color><zIndex>0</zIndex>
     </image>
     <carousel name="systemcarousel">
       <type>vertical</type>
@@ -70,7 +70,7 @@
     <image name="background" extra="true">
       <path>./assets/white.png</path>
       <pos>0 0</pos><size>1 1</size><origin>0 0</origin>
-      <color>FFFFFFFF</color>
+      <color>ECE9E1FF</color>
       <zIndex>0</zIndex>
     </image>
     <text name="md_lbl_rating, md_lbl_releasedate, md_lbl_developer, md_lbl_publisher, md_lbl_genre, md_lbl_players, md_lbl_lastplayed, md_lbl_playcount, md_developer, md_publisher, md_genre, md_players, md_playcount, md_description">

@@ -76,7 +76,9 @@ fi
 if $SUDO bash "$TMP/update.sh" "$cur" "$new" >> "$LOG" 2>&1; then
   echo "$new" | $SUDO tee "$SHARE/VERSION" > /dev/null
   show done "updated. restarting..."; finish 3
-  [ -n "$READOS_NO_REBOOT" ] || $SUDO reboot
+  # Restart the menu, not the whole console: a full reboot from here left the A10 mini on a black screen.
+  # An update that needs more than this restarts what it changed itself.
+  [ -n "$READOS_NO_REBOOT" ] || $SUDO systemd-run --no-block systemctl restart emulationstation
   exit 0
 fi
 echo "update.sh ended with an error" >> "$LOG"

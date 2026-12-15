@@ -17,7 +17,8 @@ mkdir -p /roms/music 2>/dev/null      # where songs go; the "music" entry appear
 # Tidy the game names shown in the lists (EmulationStation is not running yet, so this is safe).
 # Usually this takes a moment. When new games make it slow, say so instead of leaving the screen blank.
 NAMES="${DARKBOOT_NAMES:-/usr/local/bin/darknames.py}"
-IMG=/usr/local/share/darkos-minimal/tidying.jpg
+IMG="${DARKBOOT_IMG:-/usr/local/share/darkos-minimal/tidying.jpg}"
+t0=$(date +%s%N)
 timeout 60 "$NAMES" > /tmp/darknames.log 2>&1 &
 np=$!; vp=""
 for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do     # give it 1.5 seconds to finish quietly
@@ -30,7 +31,12 @@ if kill -0 "$np" 2>/dev/null && [ -f "$IMG" ] && command -v image-viewer >/dev/n
 fi
 wait "$np"
 if [ -n "$vp" ]; then
+  kill -0 "$vp" 2>/dev/null && alive=yes || alive="no (it stopped by itself)"
   kill "$vp" 2>/dev/null; wait "$vp" 2>/dev/null
   { printf "\033c" > /dev/tty1; } 2>/dev/null
 fi
+# One line per start, kept on the BOOT partition, so a missing "tidying" screen can be explained afterwards.
+shown="no"; [ -n "$vp" ] && shown="yes, viewer still up at the end: $alive"
+echo "$(date '+%F %T') tidying took $(( ($(date +%s%N) - t0) / 1000000 )) ms; screen shown: $shown" > /tmp/darkboot.log
+sudo -n cp /tmp/darkboot.log /boot/darkboot.log 2>/dev/null
 exit 0

@@ -48,9 +48,6 @@ These are the only systems readOS plays. To keep the download small it leaves ou
 
 ## Get started
 
-> **Not available yet:** the ready-made readOS file in step 1 has not been published. Until it is, the only way to install is the
-> builder's route in [BUILDING.md](BUILDING.md).
-
 ### What you need
 
 - An A10 mini V4. readOS does not work on other handhelds, or on earlier A10 mini models.
@@ -70,6 +67,8 @@ It is about 1.8 GB. You don't need to unzip it.
 4. Click **Flash** and wait until it says it's finished.
 
 On Windows, messages may pop up saying a drive needs formatting. Click **Cancel** on every one.
+
+If balenaEtcher gives an error, [Raspberry Pi Imager](https://www.raspberrypi.com/software/) also works: choose **Use custom** and pick the readOS file.
 
 ### 3. First start
 

@@ -48,7 +48,6 @@ Flash the file from `dist` to a card with balenaEtcher and start the console wit
 1. Set the version in `VERSION` and run `tools/update_latest.sh` (see the next section).
 2. Build and test the image as above.
 3. Tag the commit `v<version>` and create a GitHub release with the `.img.xz` and `.sha256` files attached.
-4. Remove the "Not available yet" note from `README.md`.
 
 ## Publish an update to consoles
 
@@ -165,15 +164,15 @@ Settings go in `/home/ark/.config/.darkkeys.conf`, one `NAME=value` per line: `F
 
 ## What has been checked on a console
 
-Checked on an A10 mini V4, on a card updated in place:
+Checked on an A10 mini V4:
 
 - Starting up, the menus and the six themes, power-off and return to the game.
 - The music player.
 - The updater: an "up to date" check and a test update that downloaded, ran and restarted the menu.
+- A freshly flashed 0.1.0 release image: first start and the menu.
 
 Not checked yet:
 
-- A freshly flashed release image and its first start.
 - The systems added for 0.1.0 (N64, Dreamcast, PSP and the smaller ones) launching from a release image. They use dArkOS's default screen shape, with no readOS setting of their own.
 - The "tidying your roms…" screen. It has not yet had a start slow enough to show.
 

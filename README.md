@@ -16,7 +16,9 @@ One typeface. No clutter. Turn it on and you are back in your game.
 - **One button for the menu.** Tap Function anywhere. Hold it to leave a game.
 - **Clean names.** "Super Mario Land (World) (Rev 1)" simply reads "super mario land". Even a badly named file is recognised and shown by its real title.
 - **A Wi-Fi screen that makes sense.** Pick a network, type the password, done.
-- **Six colours.** From paper white to midnight blue.
+- **Updates from the menu.** One item checks for a newer readOS over Wi-Fi and installs it. Your games stay put.
+- **Plays your music too.** Drop songs in the music folder and a music entry appears.
+- **Six colours.** From paper to midnight blue.
 
 ## Six colours
 
@@ -32,6 +34,18 @@ One typeface. No clutter. Turn it on and you are back in your game.
 
 <sub>The pictures on this page are drawn with readOS's real typeface and colours. They are not photos of the console.</sub>
 
+## What it plays
+
+| | Systems |
+|---|---|
+| **Nintendo** | NES, Super Nintendo, Game Boy, Game Boy Color, Game Boy Advance, Nintendo 64, Virtual Boy, Pokémon Mini, Game & Watch |
+| **Sega** | Master System, Game Gear, Mega Drive, Sega CD, 32X, Dreamcast |
+| **Sony** | PlayStation, PSP |
+| **Arcade** | Arcade (FinalBurn Neo and MAME 2003-Plus), Neo Geo |
+| **More** | PC Engine and TurboGrafx-16, Neo Geo Pocket, WonderSwan, Atari Lynx, Atari 2600 and 7800, ColecoVision, PICO-8, TIC-80, Doom, DOS |
+
+These are the only systems readOS plays. To keep the download small it leaves out the rest, and they can't be added later.
+
 ## Get started
 
 > **Not available yet:** the ready-made readOS file in step 1 has not been published. Until it is, the only way to install is the
@@ -39,14 +53,14 @@ One typeface. No clutter. Turn it on and you are back in your game.
 
 ### What you need
 
-- An A10 mini V4.
+- An A10 mini V4. readOS does not work on other handhelds, or on earlier A10 mini models.
 - A microSD card, 16 GB or larger. **Everything on it will be erased.**
 - A card reader and a computer (Windows, Mac or Linux).
 
 ### 1. Download readOS
 
 Open the [Releases page](https://github.com/adinwalls/reados/releases) and download the newest file ending in `.img.xz`.
-You don't need to unzip it.
+It is about 1.8 GB. You don't need to unzip it.
 
 ### 2. Put it on the card
 
@@ -69,10 +83,33 @@ readOS comes with no games. Use only games you own.
 
 1. Turn the console off (hold the power button) and put the card back in your computer.
 2. Open the drive called **EASYROMS**.
-3. Drop each game into the folder for its system: `gb` for Game Boy, `gba` for Game Boy Advance, `snes` for Super Nintendo, `psx` for PlayStation, and so on.
+3. Drop each game into the folder for its system. The table below lists them.
 4. Eject the card safely, put it back in the console and turn it on.
 
 Game names are tidied automatically. "Super Mario Land (World) (Rev 1)" shows as "super mario land". Your files are not renamed.
+After you add a lot of games, the next start can take a little longer and shows "tidying your roms…" while it works.
+
+A system appears in the list once its folder holds a game.
+
+| System | Folder | | System | Folder |
+|---|---|---|---|---|
+| NES | `nes` | | Mega Drive | `megadrive` |
+| Super Nintendo | `snes` | | Master System | `mastersystem` |
+| Game Boy | `gb` | | Game Gear | `gamegear` |
+| Game Boy Color | `gbc` | | Sega CD | `segacd` |
+| Game Boy Advance | `gba` | | Sega 32X | `sega32x` |
+| Nintendo 64 | `n64` | | Dreamcast | `dreamcast` |
+| Virtual Boy | `virtualboy` | | PlayStation | `psx` |
+| Pokémon Mini | `pokemonmini` | | PSP | `psp` |
+| Game & Watch | `gameandwatch` | | Arcade | `arcade` |
+| PC Engine | `pcengine` | | Neo Geo | `neogeo` |
+| TurboGrafx-16 | `turbografx` | | Neo Geo Pocket | `ngp` |
+| WonderSwan | `wonderswan` | | Neo Geo Pocket Color | `ngpc` |
+| WonderSwan Color | `wonderswancolor` | | Atari Lynx | `atarilynx` |
+| Atari 2600 | `atari2600` | | Atari 7800 | `atari7800` |
+| ColecoVision | `coleco` | | PICO-8 | `pico-8/carts` |
+| TIC-80 | `tic80` | | Doom | `doom` |
+| DOS | `dos` | | Music | `music` |
 
 ### The buttons
 
@@ -103,6 +140,10 @@ The same screen lets you forget a network or turn Wi-Fi off.
 
 readOS checks for a newer version and installs it. Your games and saves stay where they are.
 
+### Music
+
+Put your songs in the `music` folder on EASYROMS, in folders by album if you like. A **music** entry then appears in the list of systems.
+
 ### Colours
 
 There are six looks: **Paper, Ink, Teal, Midnight, Plum** and **Sage**.
@@ -112,6 +153,8 @@ Tap **Function**, choose **UI settings**, then **theme set**, and pick one.
 
 - **Nothing on screen after a few minutes:** flash the card again from step 2. If it still fails, try a different card.
 - **A game doesn't appear:** check it is in the right system folder on EASYROMS.
+- **A system is missing from the list:** it appears once its folder holds a game. Systems that are not in the table above can't be played on readOS.
+- **Update says "no connection":** connect to Wi-Fi first, then try again.
 - **A game won't start:** some systems, such as PlayStation, need extra system files that readOS can't include. Put yours in the `bios` folder on EASYROMS.
 - **To start over:** flash the card again. Copy your games and saves off EASYROMS first.
 

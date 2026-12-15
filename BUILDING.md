@@ -1,20 +1,54 @@
 # Building readOS
 
-Everything below is for people changing readOS itself. It needs a Linux PC and a terminal.
+Everything below is for people changing readOS itself. It needs a Linux PC with `sudo` and a terminal.
 
-readOS is an overlay applied to a **copy** of `dArkOS_A10MINIv4_trixie_*.img`. Your original image and SD card stay untouched.
+readOS is not a fork of dArkOS. It is a set of files and settings (the `overlay` folder) that `apply.sh` lays over a finished dArkOS system for the **A10 mini V4**. There are two ways to use it:
 
-Parts of this section are out of date and many "untested" notes below are now confirmed on the console.
+- **Build a release image** from an untouched dArkOS download. This is what users flash.
+- **Update a card in place** that already runs dArkOS or readOS. This is the quick way to try a change.
 
 ## Build a release image
 
-One command builds a ready-to-flash image from an untouched dArkOS download. It only reads the dArkOS image and never uses an SD card.
+You need the dArkOS image for the A10 mini V4 (`dArkOS_A10MINIv4_trixie_*.img`) and about 10 GB of free disk space.
 
 ```bash
 sudo ./build.sh ~/Downloads/dArkOS_A10MINIv4_trixie_11172026.img
 ```
 
-The result is `dist/readOS-<version>-A10MINIv4.img.xz`, with a `.sha256` file next to it.
+Without an argument it uses the newest matching image in `~/Downloads`. It only reads the dArkOS image and never touches an SD card. The script:
+
+1. Copies the image to `dist/readOS-<version>-A10MINIv4.img` and mounts the copy.
+2. Runs `apply.sh` on it with the release trims on (see below).
+3. Checks that the image holds no saved Wi-Fi networks, no game-name cache and no shell history.
+4. Releases the freed space, so removed files do not stay in the download.
+5. Compresses it to `dist/readOS-<version>-A10MINIv4.img.xz` and writes a `.sha256` file next to it.
+
+Compressing takes several minutes. The result must stay under 2 GB (2,147,483,648 bytes), GitHub's limit for one release file; the script says so if it is over. Version 0.1.0 comes out at about 1.84 GB.
+
+### What a release image leaves out
+
+These two trims run only in `build.sh`. A card updated in place keeps everything it had.
+
+- **Emulator cores.** Only the RetroArch cores named in `overlay/keep-cores.txt` stay. `tools/trim_cores.py` deletes the rest and removes them from the system list, so every system still has a working default.
+- **Game folders.** dArkOS creates the EASYROMS drive on first start from a list of folders. `tools/trim_roms.py` cuts that list down to the systems in `overlay/keep-systems.txt`.
+
+Cores cannot be downloaded on the console afterwards, so a system that is not in both lists cannot be played.
+
+## Test before publishing
+
+Flash the file from `dist` to a card with balenaEtcher and start the console with it. This is the only test of dArkOS's first-start setup together with readOS's trimmed folder list. Check that:
+
+1. It reaches the readOS menu. The first start takes a few minutes and may restart by itself.
+2. The EASYROMS drive holds folders only for the systems readOS keeps.
+3. A game launches after you copy one over.
+4. **options**, then **update**, says "up to date".
+
+## Publish a release
+
+1. Set the version in `VERSION` and run `tools/update_latest.sh` (see the next section).
+2. Build and test the image as above.
+3. Tag the commit `v<version>` and create a GitHub release with the `.img.xz` and `.sha256` files attached.
+4. Remove the "Not available yet" note from `README.md`.
 
 ## Publish an update to consoles
 
@@ -31,177 +65,127 @@ tools/update_latest.sh
 
 Commit and push. Consoles are offered the update as soon as it is on `main`, so test first on another branch: a card whose BOOT partition holds a file named `reados-channel` containing a branch name follows that branch instead.
 
-The console's log of its last check is `reados-update.log` on the BOOT partition.
+After a successful update the console records the new version and restarts the menu. It does not reboot: a full reboot from the updater left the A10 mini on a black screen. An update that needs more than a menu restart has to restart what it changed itself.
 
-## What it does
+The updater on the console is `/opt/system/Update.sh`. An update script can replace it like any other file. dArkOS's own updater is kept in `/opt/system/.hidden/Update.sh` and is not used, because its updates know nothing about readOS.
 
-| Goal | Change | Status |
-|---|---|---|
-| Power: tap = sleep, hold 1.2 s = shut down | `darkkeys.py` takes over the power key (ogage no longer sees it) | untested |
-| Function tap = menu everywhere | Sends the menu key of whatever is in front: F1 for EmulationStation and RetroArch, Esc for PPSSPP, M for DraStic, Esc for GZDoom/LZDoom/ECWolf (last three unverified). Other emulators: add `process=KEY_NAME` lines to `/home/ark/.config/.darkkeys.menu` | untested |
-| Function hold = exit game | Hold Function alone for 1.5 s during a game. RetroArch gets Esc twice (clean quit, so auto-save runs). Other emulators get SIGTERM, then SIGKILL after 4 s. Nothing happens in EmulationStation | untested; non-RetroArch emulators may not save on SIGTERM |
-| Hold to start | `holdtostart.sh` powers back off at boot if the power key is not held. **Off by default.** The PMIC powers on at any press, so the hold must last the whole boot (several seconds) | experimental |
-| Simpler menu | Hides every system not in `overlay/keep-systems.txt`, moves other tools to `/opt/system/.hidden`, installs the one `es-theme-paper` theme (see below) | works on config copy |
-| Auto save / resume | `savestate_auto_save` and `savestate_auto_load` set to true in RetroArch (64-bit and 32-bit) | RetroArch cores only |
+## Update a card in place
 
-Existing system-wide shortcuts (ogage, from its upstream source; the shipped binary may differ): hold Function and press D-pad Up/Down for brightness, D-pad Left/Right or R1/L1 for volume. The volume buttons also work on their own. These work in every emulator.
-
-## The interface themes (Paper, Ink, Teal, Midnight, Plum, Sage)
-A single e-ink style theme: black on white, set in lower-case Lora-based type. Preview: `preview/theme-preview.png`
-(a drawing made with the real fonts, **not** a screenshot from the console).
-
-- **Game view (default):** the game name sits centred vertically, left-aligned and large, with the system name beneath it in smaller italic.
-  If you scrape artwork, the game's screenshot shows behind the text, very faint.
-- **List view:** the one theme option. Change it in the Start menu under UI settings, Theme options, "game view".
-  The abbreviated system name shows once at the top, not beside every row. A different label per row isn't possible in a theme.
-- **Menu:** large text in a rounded frame. The game behind it is only dimmed, not blurred, because the theme can't blur.
-- **Lower case everywhere:** the font draws capitals as lower-case letters, so names and the built-in menus are lower case with no code change.
-  The font is a renamed, modified copy of Lora (the licence reserves the name). Licence: `overlay/theme-assets/OFL.txt`.
-- **Fade transition** between screens. Custom animations would need EmulationStation rebuilt.
-- **Artwork scraping:** built into EmulationStation (Start menu, Scraper). ScreenScraper works best with a free account
-  from screenscraper.fr, entered in the same menu. It needs Wi-Fi.
-- **Other colours:** `python3 tools/build_all.py overlay/themes overlay/theme-assets` rebuilds all six themes (Paper, Ink, Teal, Midnight, Plum, Sage), each its own folder; the old single-palette command regenerates the
-  theme in another palette, and then you run the install again. Fonts are rebuilt with `tools/make_fonts.py`.
-- **Untested in the real program.** I could only check that the files are well-formed. If something is misplaced on the device,
-  the likely suspects are the system list (vertical carousel, left alignment) and the game-view text boxes. Send me a photo and I'll adjust.
-
-## RetroArch in-game menu (prototype)
-The install switches RetroArch (64 and 32-bit) from its pixel-font menu to **Ozone**, in the white theme, with Ozone's fonts replaced by our
-lower-case Lora-based ones. The quick menu (the one you open mid-game) is cut down to resume, save/load state, restart and close.
-The main-menu entries a player doesn't need are hidden, the sidebar is collapsed, and the game behind is faded. Settings live in
-`overlay/retroarch-menu.cfg`.
-- **Untested on the console.** Check that it opens quickly, the text is readable at 640x480 (`menu_scale_factor` in that file; raise or lower it),
-  and nothing is cut off.
-- **Go back:** set `menu_driver = "rgui"` in `/home/ark/.config/retroarch/retroarch.cfg` (and `retroarch32`), or copy the `retroarch.cfg.pre-minimal`
-  file back over it. Ozone's original fonts are kept next to the new ones as `regular.ttf.orig` and `bold.ttf.orig`.
-- It can't be a rounded pop-up over a blurred game; Ozone is a full-screen list. That would need a separate custom menu program.
-- Other emulators (PPSSPP, DraStic and so on) have their own menus and are not changed.
-
-## Before you start
-
-You need:
-- A Linux PC with `sudo` (the rootfs is btrfs, so the PC kernel must support it).
-- About 8 GB free disk space for the image copy.
-- A **spare** SD card of at least 8 GB for testing. Keep your working card as it is.
-- This folder (`darkos-minimal`) and the original `.img` file.
-
-Optional first: edit `overlay/keep-systems.txt` (systems that stay visible) and `overlay/keep-tools.txt` (tools that stay in the menu). Lines starting with `#` are comments.
-
-## Install: step by step
-
-Run these in a terminal on your PC. Replace the paths if yours differ.
-
-### 1. Make a working copy of the image
+With the card in the PC, find its device name. Check the sizes so you pick the card and not a PC disk:
 
 ```bash
-cp ~/Downloads/dArkOS_A10MINIv4_trixie_11172026.img ~/Documents/custom.img
+lsblk -o NAME,SIZE,FSTYPE,LABEL
 ```
 
-Everything below changes `custom.img` only.
-
-### 2. Mount the copy's root filesystem (read-write)
+The card has three partitions: `BOOT`, `ROOTFS` and `EASYROMS`. Replace `sdX` below with its name.
 
 ```bash
-sudo mkdir -p /mnt/darkos
-sudo mount -o loop,offset=121634816 ~/Documents/custom.img /mnt/darkos
+sudo mkdir -p /mnt/card /mnt/cardboot
 ```
-
-Check it worked. You should see folders such as `etc`, `home` and `opt`:
 
 ```bash
-ls /mnt/darkos
+sudo mount /dev/sdX2 /mnt/card
 ```
-
-If you see an error instead, make sure nothing else is mounted on `/mnt/darkos` (`sudo umount /mnt/darkos`) and retry.
-
-### 3. Apply the overlay
 
 ```bash
-cd ~/Documents/darkos-minimal
-sudo ./apply.sh /mnt/darkos
+sudo mount /dev/sdX1 /mnt/cardboot
 ```
-
-It prints six steps (`== 1/6` to `== 6/6`) and ends with `done.` If it stops with an error, nothing outside the mounted copy has changed. Fix the problem and run it again.
-
-### 4. Unmount
 
 ```bash
-sudo umount /mnt/darkos
+sudo ./apply.sh /mnt/card /mnt/cardboot
 ```
-
-This step matters: unmounting writes everything to `custom.img`.
-
-### 5. (Optional) Turn on hold-to-start
-
-Skip this the first time. It is experimental, and if it misbehaves you can boot with it off to recover.
 
 ```bash
-sudo mkdir -p /mnt/darkboot
-sudo mount -o loop,offset=16777216 ~/Documents/custom.img /mnt/darkboot
-sudo touch /mnt/darkboot/holdstart
-sudo umount /mnt/darkboot
+sudo umount /mnt/card /mnt/cardboot
 ```
 
-To turn it off later, delete the `holdstart` file from the small FAT drive on the SD card.
+`apply.sh` prints six steps and ends with `done.` It can be run again at any time. Without the second argument everything is installed except the boot logo. If a mount command prints an error, stop: running `apply.sh` after a failed mount writes into an empty folder on the PC, not the card.
 
-### 6. Write the image to the spare SD card
+## What readOS changes
 
-Find the card's device name. Check the size so you pick the right one:
+| Goal | How |
+|---|---|
+| Power: tap to sleep, hold 1.2 s to save and turn off | `darkkeys.py` takes over the power key. `darkoff.sh` shows the power-off screen |
+| Back in your game at the next start | The running game is noted at power-off and `darkboot.sh` starts it again before the menu. RetroArch saves and loads its state automatically |
+| Function tap opens the menu everywhere | `darkkeys.py` sends the menu key of whatever is in front: F1 for EmulationStation and RetroArch, Esc for PPSSPP. Other emulators: add `process=KEY_NAME` lines to `/home/ark/.config/.darkkeys.menu` |
+| Function hold leaves a game | Hold Function alone for 1.5 s. RetroArch gets a clean quit, so its auto-save runs. Other emulators are asked to stop and may not save |
+| Short system list | Systems not in `overlay/keep-systems.txt` are hidden. A system shows only once its folder holds a game |
+| Short tools list | Tools not in `overlay/keep-tools.txt` move to `/opt/system/.hidden`. Nothing is deleted |
+| Clean game names | `darknames.py` runs at each start, before the menu. It shortens names, recognises badly named files by fingerprint against the No-Intro lists, and hides duplicate copies. Files are not renamed. If it takes longer than 1.5 s, a "tidying your roms…" screen shows |
+| Wi-Fi screen | `darkwifi.py`, started by `/opt/system/Wi-Fi.sh`. If it cannot start, dArkOS's own Wi-Fi tool runs instead |
+| Music | A `music` entry in the menu, played by `darkmusic.py` (ffplay). It appears once `/roms/music` holds songs |
+| Updates | `/opt/system/Update.sh`, described above |
+| One look | Six themes in one lowercase typeface, a matching RetroArch menu, boot logo and splash screens, and no dArkOS loading pictures |
+| No screen filters | 0.1.0 ships with none. Game Boy keeps a green palette. To bring a filter back, set `sh` per system folder in `apply.sh` |
 
-```bash
-lsblk -o NAME,SIZE,MODEL,TRAN
-```
+System-wide shortcuts come from dArkOS and still work in every emulator: hold Function and press D-pad up or down for brightness. The volume buttons work on their own.
 
-Then write the image. **This erases the card.** Replace `/dev/sdX` with the card, for example `/dev/sdb`, and **never** use your PC's own disk:
+## The lists you can edit
 
-```bash
-sudo dd if=~/Documents/custom.img of=/dev/sdX bs=4M status=progress conv=fsync
-sync
-```
+Lines starting with `#` are comments.
 
-You can use balenaEtcher instead of `dd` if you prefer.
+- `overlay/keep-systems.txt`: systems that stay in the menu, and in a release image the game folders that get created.
+- `overlay/keep-cores.txt`: RetroArch cores that stay in a release image.
+- `overlay/keep-tools.txt`: items that stay in the options menu.
 
-### 7. Boot and test
+## Themes
 
-1. Put the card in the A10 mini and power on.
-2. Wait for EmulationStation. The first boot can take longer than usual because dArkOS sets itself up.
-3. Work through the checks below.
+Six themes: Paper, Ink, Teal, Midnight, Plum and Sage, each in its own folder under `overlay/themes`. Paper is the default.
 
-## First checks on the device
+- **Typeface.** "Folio Lowercase" is a modified copy of Lora that draws capitals as lowercase letters, so names and built-in menus are lowercase with no code change. Lora's licence reserves its name, which is why the font is renamed. Licence: `overlay/theme-assets/OFL.txt`. Fonts are rebuilt with `tools/make_fonts.py`.
+- **Colours.** Paper's background is the off-white `ECE9E1`, also used by the boot logo and every splash screen. `python3 tools/build_all.py overlay/themes overlay/theme-assets` rebuilds all six themes from the palettes in `tools/build_theme.py`. The Wi-Fi screen has the same palettes in `darkwifi.py`.
+- **Splash screens.** The 640x480 pictures in `overlay/usr/local/share/darkos-minimal` (power-off, tidying, update) are drawn with ffmpeg's `drawtext` in Folio Lowercase Bold. The boot logo is `overlay/boot/logo.bmp`, stored upside down because the screen is mounted rotated; `tools/paper_logo.py` colours it.
+- **Boot logo brightness.** The bootloader appears to draw the logo at full backlight, before the system applies its own brightness, so it looks brighter than the menus in the same colour.
+- **Pictures in the README** are drawn with `tools/make_screens.py`, which needs the Python imaging library (PIL). They are not photos of the console.
 
-Do these before trusting the overlay. They need SSH access, and `sudo` works without a password on dArkOS.
+## RetroArch in-game menu
 
-1. **Which code is the Function button?** Run `sudo evtest`, pick "GO-Super Gamepad", and press Function. The default is **708** (`BTN_TRIGGER_HAPPY5`, ogage's hotkey). If it reports something else, create `/home/ark/.config/.darkkeys.conf` containing `FN_BUTTON=<code or name>`, then run `sudo systemctl restart darkkeys`.
-2. **Tap Function in EmulationStation.** The menu should open. If it doesn't, the keyboard Start key is not F1.
-3. **Tap Function in a RetroArch game and a PPSSPP game.** Each should open its menu.
-4. **Hold Function for 1.5 s in a game.** You should return to EmulationStation. For RetroArch, relaunch the game and confirm it resumes where you left off.
-5. **Power button.** A tap should sleep, and a 1.2 s hold should shut down.
+RetroArch (64-bit and 32-bit) uses the Ozone menu in a light theme, with its fonts replaced by Folio Lowercase. The quick menu is cut down to resume, save state, load state and close content. Settings are in `overlay/retroarch-menu.cfg`.
 
-Tuning, all in `/home/ark/.config/.darkkeys.conf` (one `NAME=value` per line): `HOLD_SECONDS` (power hold), `TAP_SECONDS` (Function tap length), `EXIT_SECONDS` (Function hold), `FN_BUTTON`. After a change, run `sudo systemctl restart darkkeys`.
+To go back, set `menu_driver = "rgui"` in `/home/ark/.config/retroarch/retroarch.cfg` (and `retroarch32`), or copy the `retroarch.cfg.pre-minimal` file back over it. Other emulators, such as PPSSPP, keep their own menus.
 
-## Function or power button not working: read the log
-The daemon writes everything it does to `darkkeys.log` on the small FAT drive (`/boot/darkkeys.log` on the console).
-Pull the card, put it in the PC, open the small drive (named BOOT) and open `darkkeys.log`. It shows:
-- whether the daemon started and which input devices it found (`device ...` lines),
-- whether anything reports the Function code (a `WARNING: no device reports code` line means the default 708 is wrong),
-- the first 300 button presses with their code names (`event ... BTN_...`). Press Function a few times, then read which code appears.
-  Put that code in `/home/ark/.config/.darkkeys.conf` as `FN_BUTTON=<code>`,
-- every tap, hold and key sent (`Function released after ...`, `sent KEY_F1`, `power held: shutting down`).
+## Logs
 
-To update just the daemon on a card that is already written, without re-flashing (on the PC, with the card in; replace `/dev/sdX2`):
-```bash
-sudo mkdir -p /mnt/card && sudo mount /dev/sdX2 /mnt/card
-sudo install -m 755 ~/Documents/darkos-minimal/overlay/usr/local/bin/darkkeys.py /mnt/card/usr/local/bin/darkkeys.py
-sudo umount /mnt/card
-```
+readOS writes its logs to the BOOT partition, so they can be read on any computer: take the card out, open the small drive named BOOT.
+
+| File | What it records |
+|---|---|
+| `darkkeys.log` | Buttons: the devices found, the first 300 presses with their code names, every tap, hold and key sent |
+| `darkboot.log` | The last start: how long tidying game names took and whether its screen was shown |
+| `darkwifi.log` | The last run of the Wi-Fi screen |
+| `reados-update.log` | The last update check: versions found and what happened |
+
+## Button tuning
+
+The Function button is code **708** (`BTN_TRIGGER_HAPPY5`) on the A10 mini V4. If `darkkeys.log` shows a `WARNING: no device reports code` line, read which code appears when Function is pressed and set it.
+
+Settings go in `/home/ark/.config/.darkkeys.conf`, one `NAME=value` per line: `FN_BUTTON`, `HOLD_SECONDS` (power hold), `TAP_SECONDS` (Function tap length), `EXIT_SECONDS` (Function hold).
+
+**Hold to start** is experimental and off by default: with a file named `holdstart` on the BOOT partition, the console powers back off at start unless the power key is still held. Delete the file to turn it off.
+
+## What has been checked on a console
+
+Checked on an A10 mini V4, on a card updated in place:
+
+- Starting up, the menus and the six themes, power-off and return to the game.
+- The music player.
+- The updater: an "up to date" check and a test update that downloaded, ran and restarted the menu.
+
+Not checked yet:
+
+- A freshly flashed release image and its first start.
+- The systems added for 0.1.0 (N64, Dreamcast, PSP and the smaller ones) launching from a release image. They use dArkOS's default screen shape, with no readOS setting of their own.
+- The "tidying your roms…" screen. It has not yet had a start slow enough to show.
 
 ## If something goes wrong
 
-- **Overlay misbehaves:** re-flash your original image or card, or disable just the daemon with `sudo systemctl disable --now darkkeys`.
-- **Boots and powers straight off:** hold-to-start is on and the hold was too short. Delete `holdstart` from the small FAT drive.
-- **Menu is missing something you want:** add its name to `keep-systems.txt` or `keep-tools.txt`, then repeat the install from step 1 on a fresh copy.
+- **readOS misbehaves:** flash the original dArkOS image again, or turn off just the button daemon with `sudo systemctl disable --now darkkeys`.
+- **It starts and powers straight off:** hold-to-start is on. Delete `holdstart` from the BOOT partition.
+- **The menu is missing something you want:** add its name to `keep-systems.txt` or `keep-tools.txt` and run the install again. In a release image the system's core must also be in `keep-cores.txt`.
 - **Restoring a hidden tool:** hidden items are in `/opt/system/.hidden`. Move one back into `/opt/system`.
 
-## Before a public release
+## Rules for a release
 
-Do not ship ROMs or BIOS files. Check the dArkOS and RetroArch licence terms for redistributing a remix.
+- No games and no console system files (BIOS) in the image.
+- No personal accounts, keys or saved Wi-Fi networks in the image. `build.sh` checks for the networks.
+- readOS is shared under dArkOS's terms: credit dArkOS, say what changed, share alike, and never sell it. See [CREDITS.md](CREDITS.md).

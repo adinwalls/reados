@@ -22,6 +22,8 @@ readOS does not change the dArkOS programs themselves. It adds files and setting
 - New button handling for the Function and power buttons.
 - New screens for Wi-Fi and for playing music.
 - Automatic tidying of game names, and hiding of duplicate games.
+- Its own update tool, which fetches readOS updates from this repository. dArkOS's update tool is moved out of view.
+- A release image leaves out the emulator cores and game folders for systems readOS does not show. This is the one place readOS removes dArkOS files.
 
 The exact changes are in [apply.sh](apply.sh) and the [overlay](overlay) folder.
 

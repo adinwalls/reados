@@ -73,10 +73,9 @@ If balenaEtcher gives an error, [Raspberry Pi Imager](https://www.raspberrypi.co
 ### 3. First start
 
 1. Put the card in the console and press the power button.
-2. Wait. The first start takes a few minutes while the system sets itself up, and the console may restart on its own.
-3. When you see the list of systems, it's ready.
-
-If the screen stays black for more than five minutes during this first start, hold the power button until the console switches off, then turn it on again. It carries on from where it stopped. This only happens on the first start.
+2. The console sets up the card and switches itself off. Press power to turn it on again.
+3. It finishes the setup and switches off once more. Turn it on again.
+4. When you see the list of systems, it's ready. This takes a few minutes in all, and only happens the first time.
 
 ### 4. Add your games
 
@@ -158,7 +157,7 @@ Tap **Function**, choose **UI settings**, then **theme set**, and pick one.
 - **A game doesn't appear:** check it is in the right system folder on EASYROMS.
 - **A system is missing from the list:** it appears once its folder holds a game. Systems that are not in the table above can't be played on readOS.
 - **Update says "no connection":** connect to Wi-Fi first, then try again.
-- **Black screen on the first start:** if it lasts more than five minutes, hold power until the console switches off, then turn it on again.
+- **Black screen that doesn't go away:** hold power until the console switches off, then turn it on again.
 - **A game won't start:** some systems, such as PlayStation, need extra system files that readOS can't include. Put yours in the `bios` folder on EASYROMS.
 - **To start over:** flash the card again. Copy your games and saves off EASYROMS first.
 

@@ -192,6 +192,8 @@ rm -f "$ROOT/etc/systemd/system/sysinit.target.wants/welcome-message.service"
 if [ -n "$BOOTFAT" ] && [ -f "$BOOTFAT/logo.bmp" ]; then
   [ -f "$BOOTFAT/logo-darkos.bmp" ] || cp "$BOOTFAT/logo.bmp" "$BOOTFAT/logo-darkos.bmp"
   cp "$O/boot/logo.bmp" "$BOOTFAT/logo.bmp"
+  # a restart hangs on a black screen on this console, so the first-start setup switches off instead
+  if [ -f "$BOOTFAT/expandtoexfat.sh" ]; then python3 "$HERE/tools/firststart_poweroff.py" "$BOOTFAT/expandtoexfat.sh"; fi
 else
   echo "   (boot logo not changed: pass the BOOT partition as a second argument)"
 fi

@@ -18,14 +18,25 @@ out = sys.argv[1]
 R, B, I = "./assets/FolioLowercase-Regular.ttf", "./assets/FolioLowercase-Bold.ttf", "./assets/FolioLowercase-Italic.ttf"
 HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n<!-- es-theme-paper. Palette: %s. Fonts derived from Lora (SIL OFL 1.1), see assets/OFL.txt -->\n<theme>\n  <formatVersion>7</formatVersion>\n' % name
 
-HELP = '''    <helpsystem name="help">
+def help_line(words):
+    """The line of button hints at the bottom of a list. EmulationStation's own hint bar cannot be edited: it would
+    still say that Start opens the menu and Select opens options, which readOS has switched off. So that bar is made
+    invisible and the hints are written out here, in words, at a readable size."""
+    return '''    <helpsystem name="help">
       <pos>0.08 0.94</pos>
-      <textColor>%sFF</textColor>
-      <iconColor>%sFF</iconColor>
+      <textColor>00000000</textColor>
+      <iconColor>00000000</iconColor>
       <fontPath>%s</fontPath>
       <fontSize>0.03</fontSize>
     </helpsystem>
-''' % (MUTE, MUTE, I)
+    <text name="reados_hints" extra="true">
+      <text>%s</text>
+      <pos>0.08 0.915</pos><size>0.84 0.06</size><origin>0 0</origin>
+      <fontPath>%s</fontPath><fontSize>0.042</fontSize>
+      <color>%sFF</color><backgroundColor>00000000</backgroundColor>
+      <alignment>left</alignment><zIndex>60</zIndex>
+    </text>
+''' % (I, words, I, MUTE)
 
 HIDE = '''    <text name="md_lbl_rating, md_lbl_releasedate, md_lbl_developer, md_lbl_publisher, md_lbl_genre, md_lbl_players, md_lbl_lastplayed, md_lbl_playcount, md_developer, md_publisher, md_genre, md_players, md_playcount, md_description">
       <visible>false</visible>
@@ -125,7 +136,7 @@ THEME = HEAD + '''
       <color>%(MUTE)sFF</color><backgroundColor>00000000</backgroundColor>
       <alignment>left</alignment>
     </text>
-''' % dict(B=B, R=R, I=I, FG=FG, MUTE=MUTE, SEL=SEL, LINE=LINE, BG=BG) + HELP + '''  </view>
+''' % dict(B=B, R=R, I=I, FG=FG, MUTE=MUTE, SEL=SEL, LINE=LINE, BG=BG) + help_line("a  open   ·   fn  menu") + '''  </view>
 
   <view name="basic, detailed, grid">
 ''' + BACKGROUND + HIDE + '''    <text name="logoText">
@@ -135,9 +146,16 @@ THEME = HEAD + '''
   </view>
 ''' + '''
   <view name="basic, detailed, grid">
-''' + HELP + '''  </view>
+''' + help_line("a  play   ·   b  back   ·   fn  menu") + '''  </view>
 
 ''' + GAMES + '''
+  <!-- battery and Wi-Fi indicators at the top of the screen, in the same colour as the menu text -->
+  <view name="screen">
+    <batteryIndicator name="batteryIndicator">
+      <color>''' + FG + '''FF</color>
+    </batteryIndicator>
+  </view>
+
 </theme>
 '''
 

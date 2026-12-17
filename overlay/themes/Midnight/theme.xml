@@ -59,11 +59,18 @@
     </text>
     <helpsystem name="help">
       <pos>0.08 0.94</pos>
-      <textColor>8D97B8FF</textColor>
-      <iconColor>8D97B8FF</iconColor>
+      <textColor>00000000</textColor>
+      <iconColor>00000000</iconColor>
       <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath>
       <fontSize>0.03</fontSize>
     </helpsystem>
+    <text name="reados_hints" extra="true">
+      <text>a  open   ·   fn  menu</text>
+      <pos>0.08 0.915</pos><size>0.84 0.06</size><origin>0 0</origin>
+      <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath><fontSize>0.042</fontSize>
+      <color>8D97B8FF</color><backgroundColor>00000000</backgroundColor>
+      <alignment>left</alignment><zIndex>60</zIndex>
+    </text>
   </view>
 
   <view name="basic, detailed, grid">
@@ -89,11 +96,18 @@
   <view name="basic, detailed, grid">
     <helpsystem name="help">
       <pos>0.08 0.94</pos>
-      <textColor>8D97B8FF</textColor>
-      <iconColor>8D97B8FF</iconColor>
+      <textColor>00000000</textColor>
+      <iconColor>00000000</iconColor>
       <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath>
       <fontSize>0.03</fontSize>
     </helpsystem>
+    <text name="reados_hints" extra="true">
+      <text>a  play   ·   b  back   ·   fn  menu</text>
+      <pos>0.08 0.915</pos><size>0.84 0.06</size><origin>0 0</origin>
+      <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath><fontSize>0.042</fontSize>
+      <color>8D97B8FF</color><backgroundColor>00000000</backgroundColor>
+      <alignment>left</alignment><zIndex>60</zIndex>
+    </text>
   </view>
 
 
@@ -119,6 +133,13 @@
       <selectorColor>00000000</selectorColor><selectorColorEnd>00000000</selectorColorEnd>
       <zIndex>3</zIndex>
     </textlist>
+  </view>
+
+  <!-- battery and Wi-Fi indicators at the top of the screen, in the same colour as the menu text -->
+  <view name="screen">
+    <batteryIndicator name="batteryIndicator">
+      <color>EEF1FAFF</color>
+    </batteryIndicator>
   </view>
 
 </theme>

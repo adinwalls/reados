@@ -111,6 +111,8 @@ A system appears in the list once its folder holds a game.
 | TIC-80 | `tic80` | | Doom | `doom` |
 | DOS | `dos` | | Music | `music` |
 
+**Don't forget to add your BIOS files to the `bios` folder in EASYROMS.**
+
 ### The buttons
 
 | Do this | What happens |

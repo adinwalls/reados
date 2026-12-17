@@ -1,0 +1,74 @@
+name: Something isn't working
+description: readOS won't start, a game won't run, a button or screen misbehaves.
+title: "[problem] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Please check the [troubleshooting list](https://github.com/adinwalls/reados#if-something-goes-wrong) first.
+        Never attach games or console system files (BIOS).
+  - type: input
+    id: version
+    attributes:
+      label: readOS version
+      description: The number in the name of the file you downloaded, for example 0.1.0.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where is the problem?
+      options:
+        - Installing or first start
+        - A game or system
+        - Buttons, sleep or power
+        - Wi-Fi
+        - Update
+        - Music
+        - Menus and colours
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and game
+      description: Only if it is about a game. For example "Game Boy Advance, Metroid Fusion".
+    validations:
+      required: false
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw instead. A photo of the screen helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: always
+    attributes:
+      label: Does it happen every time?
+      options:
+        - Every time
+        - Sometimes
+        - It happened once
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log files
+      description: |
+        Optional, but often the quickest way to an answer. Turn the console off, put the card in a computer and open the small drive called BOOT.
+        Drag in whichever of these exist: `darkkeys.log` (buttons and power), `darkwifi.log` (Wi-Fi), `reados-update.log` (update), `darkboot.log` (start-up).
+        They record button presses and timings. They do not contain your Wi-Fi password.
+    validations:
+      required: false
+  - type: input
+    id: card
+    attributes:
+      label: SD card and flashing tool
+      description: Only for installing or first-start problems. For example "64 GB SanDisk, balenaEtcher on Windows".
+    validations:
+      required: false

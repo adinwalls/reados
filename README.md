@@ -157,6 +157,12 @@ Tap **Function**, choose **UI settings**, then **theme set**, and pick one.
 - **A game won't start:** some systems, such as PlayStation, need extra system files that readOS can't include. Put yours in the `bios` folder on EASYROMS.
 - **To start over:** flash the card again. Copy your games and saves off EASYROMS first.
 
+### Getting help
+
+If the list above doesn't solve it, [open an issue](https://github.com/adinwalls/reados/issues/new/choose) and pick **Something isn't working** or **Question or request**. You need a free GitHub account.
+
+It helps to say which readOS version you have and what you were doing. For button, Wi-Fi or update problems, attach the log files from the small **BOOT** drive on the card; the form says which ones.
+
 ---
 
 readOS is built on [dArkOS](https://github.com/christianhaitian/dArkOS), and its typeface is based on Lora (SIL Open Font Licence).

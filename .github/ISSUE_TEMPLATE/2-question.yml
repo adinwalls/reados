@@ -1,0 +1,33 @@
+name: Question or request
+description: Ask how something works, or suggest a change.
+title: "[question] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The [README](https://github.com/adinwalls/reados#readme) covers installing, adding games, the buttons, Wi-Fi, updates and the list of systems readOS plays.
+        readOS is for the A10 mini V4 only, and plays only the systems listed there.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it?
+      options:
+        - A question
+        - A request for a change or a new feature
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Your question or request
+      description: For a request, say what you are trying to do. That often matters more than the change itself.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: readOS version
+      description: If you have it installed. For example 0.1.0.
+    validations:
+      required: false

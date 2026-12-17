@@ -121,6 +121,8 @@ A system appears in the list once its folder holds a game.
 | Hold **Function**, press D-pad up or down | Brightness |
 | Volume buttons | Volume |
 
+**Start** and **Select** do nothing in the lists. In a game they are only the game's own Start and Select, with no hidden shortcuts. The line at the bottom of each list shows the buttons you can use.
+
 In a game, the menu has three things: **save state**, **load state** and **close content** (leave the game).
 You rarely need them, because your game is saved for you whenever you leave it or turn off.
 

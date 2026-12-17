@@ -21,7 +21,11 @@ from evdev import InputDevice, UInput, ecodes as e, list_devices
 HOLD_SECONDS = 1.2      # power hold to shut down
 TAP_SECONDS = 0.35      # Function tap max length
 EXIT_SECONDS = 1.5      # Function hold (alone) that exits the running game
-ES_MENU_BUTTON = 705    # BTN_TRIGGER_HAPPY2 = Start, which opens the EmulationStation menu
+# EmulationStation ignores our virtual keyboard and only listens to the controller, so Function has to move
+# something on the real controller to open its menu. The A10 mini has no analog sticks, but its driver still
+# lists them, so the menu is tied to "right stick pushed right" (es_input.cfg, written by apply.sh) and Function
+# reports that movement. No physical control produces it, which leaves Start and Select free to do nothing.
+ES_MENU_AXIS = e.ABS_RX
 FN_COMPANIONS = {312, 313}   # BTN_TL2/BTN_TR2: on the A10 mini V4 the Function button fires these too
 RESUME_FILE = "/home/ark/.config/darkresume.cmd"
 FN_BUTTON = 708         # BTN_TRIGGER_HAPPY5 = ogage's HOTKEY (the Function button). Check /boot/darkkeys.log
@@ -116,7 +120,7 @@ def menu_key():
         pid = es_pid()
         kids = subprocess.run(["pgrep", "-P", pid], capture_output=True, text=True).stdout.strip()
         if not kids:
-            log("menu: EmulationStation idle -> Start button")
+            log("menu: EmulationStation idle -> menu")
             return "ES"
         log("menu: a game is running but its program has no menu key mapped")
     except Exception as ex:
@@ -404,14 +408,17 @@ def main():
                             pass
                         elif not fn_dirty and not fn_fired and held <= TAP_SECONDS:
                             key = menu_key()
-                            if key == "ES":      # ES ignores our keyboard, so press Start on the real gamepad
+                            if key == "ES":      # ES ignores our keyboard: report the unused right stick pushed right
                                 try:
-                                    for v in (1, 0):
-                                        dev.write(e.EV_KEY, ES_MENU_BUTTON, v); dev.write(e.EV_SYN, 0, 0)
+                                    info = dict(dev.capabilities(absinfo=True).get(e.EV_ABS, [])).get(ES_MENU_AXIS)
+                                    if info is None:
+                                        raise RuntimeError("the controller lists no right-stick axis")
+                                    for v in (info.max, (info.max + info.min) // 2):
+                                        dev.write(e.EV_ABS, ES_MENU_AXIS, v); dev.write(e.EV_SYN, 0, 0)
                                         time.sleep(0.08)
-                                    log(f"injected {key_name(ES_MENU_BUTTON)} on {dev.name}")
+                                    log(f"menu: moved the right stick on {dev.name} (range {info.min}..{info.max})")
                                 except Exception as ex:
-                                    log(f"could not inject Start: {ex}")
+                                    log(f"could not open the menu: {ex}")
                             elif key:
                                 tap_key(ui, key)
                                 log(f"sent {key_name(key)}")

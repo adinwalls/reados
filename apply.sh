@@ -160,19 +160,21 @@ for RA in retroarch retroarch32; do
   done < "$O/retroarch-overrides.txt"
 done
 
-echo "== shortcuts: no Select in the menus, no dArkOS quit combo or save/load buttons outside RetroArch"
+echo "== shortcuts: no Start or Select in the menus, no dArkOS quit combo or save/load buttons outside RetroArch"
 # dArkOS starts killer_daemon beside PPSSPP, Doom and other stand-alone emulators: Select+Start kills the game.
 # Its launch scripts still start and stop the service, so it stays, but runs a program that does nothing.
 # Holding Function is how a game is left (darkkeys).
 mkdir -p "$ROOT/etc/systemd/system/killer_daemon.service.d"
 printf '[Service]\nExecStart=\nExecStart=/bin/sleep infinity\n' > "$ROOT/etc/systemd/system/killer_daemon.service.d/reados.conf"
-# Menus: Select does nothing. Start has to stay in EmulationStation's button list: Function opens the menu by
-# pressing Start on the controller (darkkeys), because EmulationStation ignores the virtual keyboard. Removing
-# Start as well left no way to open the menu, so the original list is put back first and only Select is taken out.
+# Menus: Start and Select do nothing. EmulationStation only listens to the controller, so its menu action is moved
+# from the Start button to "right stick pushed right". The A10 mini has no sticks; darkkeys reports that movement
+# when Function is tapped. The original list is put back first, so this can be run again.
 for inp in "$ROOT/etc/emulationstation/es_input.cfg" "$ROOT/home/ark/.emulationstation/es_input.cfg"; do
   [ -f "$inp" ] || continue
   if [ -f "$inp.pre-minimal" ]; then cp -p "$inp.pre-minimal" "$inp"; else cp -p "$inp" "$inp.pre-minimal"; fi
-  sed -i -E '/<input name="select" type="button"/d' "$inp"
+  grep -q '<input name="start" type="button"' "$inp" || { echo "no Start line in $inp: left as it was"; continue; }
+  sed -i -E -e '/<input name="(select|rightanalog[a-z]+)" /d' \
+            -e 's|<input name="start" type="button" id="[0-9]+" value="1" />|<input name="start" type="axis" id="2" value="1" />|' "$inp"
 done
 # PPSSPP: no single-button save state and load state. Its own menu (tap Function) has both.
 for ini in "$ROOT"/opt/ppsspp*/backupforromsfolder/ppsspp/PSP/SYSTEM/controls.ini; do

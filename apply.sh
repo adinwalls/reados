@@ -160,18 +160,19 @@ for RA in retroarch retroarch32; do
   done < "$O/retroarch-overrides.txt"
 done
 
-echo "== shortcuts: no Start or Select in the menus, no dArkOS quit combo or save/load buttons outside RetroArch"
+echo "== shortcuts: no Select in the menus, no dArkOS quit combo or save/load buttons outside RetroArch"
 # dArkOS starts killer_daemon beside PPSSPP, Doom and other stand-alone emulators: Select+Start kills the game.
 # Its launch scripts still start and stop the service, so it stays, but runs a program that does nothing.
 # Holding Function is how a game is left (darkkeys).
 mkdir -p "$ROOT/etc/systemd/system/killer_daemon.service.d"
 printf '[Service]\nExecStart=\nExecStart=/bin/sleep infinity\n' > "$ROOT/etc/systemd/system/killer_daemon.service.d/reados.conf"
-# Menus: Start and Select do nothing. Function opens the menu (darkkeys sends the keyboard key for it), so the
-# controller's own Start and Select lines are taken out of EmulationStation's button list.
+# Menus: Select does nothing. Start has to stay in EmulationStation's button list: Function opens the menu by
+# pressing Start on the controller (darkkeys), because EmulationStation ignores the virtual keyboard. Removing
+# Start as well left no way to open the menu, so the original list is put back first and only Select is taken out.
 for inp in "$ROOT/etc/emulationstation/es_input.cfg" "$ROOT/home/ark/.emulationstation/es_input.cfg"; do
   [ -f "$inp" ] || continue
-  [ -f "$inp.pre-minimal" ] || cp -p "$inp" "$inp.pre-minimal"
-  sed -i -E '/<input name="(start|select)" type="button"/d' "$inp"
+  if [ -f "$inp.pre-minimal" ]; then cp -p "$inp.pre-minimal" "$inp"; else cp -p "$inp" "$inp.pre-minimal"; fi
+  sed -i -E '/<input name="select" type="button"/d' "$inp"
 done
 # PPSSPP: no single-button save state and load state. Its own menu (tap Function) has both.
 for ini in "$ROOT"/opt/ppsspp*/backupforromsfolder/ppsspp/PSP/SYSTEM/controls.ini; do

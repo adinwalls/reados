@@ -106,7 +106,7 @@ sudo umount /mnt/card /mnt/cardboot
 |---|---|
 | Power: tap to sleep, hold 1.2 s to save and turn off | `darkkeys.py` takes over the power key. `darkoff.sh` shows the power-off screen |
 | Back in your game at the next start | The running game is noted at power-off and `darkboot.sh` starts it again before the menu. RetroArch saves and loads its state automatically |
-| Function tap opens the menu everywhere | `darkkeys.py` sends the menu key of whatever is in front: F1 for EmulationStation and RetroArch, Esc for PPSSPP. Other emulators: add `process=KEY_NAME` lines to `/home/ark/.config/.darkkeys.menu` |
+| Function tap opens the menu everywhere | `darkkeys.py` acts on whatever is in front: in EmulationStation it presses Start on the controller, and it sends F1 to RetroArch and Esc to PPSSPP. Other emulators: add `process=KEY_NAME` lines to `/home/ark/.config/.darkkeys.menu` |
 | Function hold leaves a game | Hold Function alone for 1.5 s. RetroArch gets a clean quit, so its auto-save runs. Other emulators are asked to stop and may not save |
 | Short system list | Systems not in `overlay/keep-systems.txt` are hidden. A system shows only once its folder holds a game |
 | Short tools list | Tools not in `overlay/keep-tools.txt` move to `/opt/system/.hidden`. Nothing is deleted |
@@ -116,7 +116,7 @@ sudo umount /mnt/card /mnt/cardboot
 | Updates | `/opt/system/Update.sh`, described above |
 | One look | Six themes in one lowercase typeface, a matching RetroArch menu, boot logo and splash screens, and no dArkOS loading pictures |
 | No dArkOS shortcuts in games | RetroArch's controller shortcuts (Select+Start to quit, Select with a shoulder button to save or load, and the rest) are cleared. dArkOS's quit daemon for stand-alone emulators (`killer_daemon`, Select+Start) is replaced by a do-nothing program. PPSSPP's save-state and load-state buttons are removed |
-| Start and Select do nothing in the menus | Their two lines are removed from EmulationStation's button list (`/etc/emulationstation/es_input.cfg`). Function still opens the menu, because it sends a keyboard key. The list options menu that Select opened is no longer reachable |
+| Select does nothing in the menus | Its line is removed from EmulationStation's button list (`/etc/emulationstation/es_input.cfg`), so the list options menu it opened is not reachable. Start stays: Function opens the menu by pressing Start on the controller, because EmulationStation ignores the virtual keyboard. Removing Start too left no way to open the menu |
 | No screen filters | 0.1.0 ships with none. Game Boy keeps a green palette. To bring a filter back, set `sh` per system folder in `apply.sh` |
 
 One dArkOS shortcut is kept on purpose, because readOS documents it: hold Function and press D-pad up or down for brightness. It comes from dArkOS's `ogage` program, which also handles the volume buttons.

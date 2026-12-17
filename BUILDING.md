@@ -115,9 +115,10 @@ sudo umount /mnt/card /mnt/cardboot
 | Music | A `music` entry in the menu, played by `darkmusic.py` (ffplay). It appears once `/roms/music` holds songs |
 | Updates | `/opt/system/Update.sh`, described above |
 | One look | Six themes in one lowercase typeface, a matching RetroArch menu, boot logo and splash screens, and no dArkOS loading pictures |
+| No dArkOS shortcuts in games | RetroArch's controller shortcuts (Select+Start to quit, Select with a shoulder button to save or load, and the rest) are cleared. dArkOS's quit daemon for stand-alone emulators (`killer_daemon`, Select+Start) is replaced by a do-nothing program. PPSSPP's save-state and load-state buttons are removed |
 | No screen filters | 0.1.0 ships with none. Game Boy keeps a green palette. To bring a filter back, set `sh` per system folder in `apply.sh` |
 
-System-wide shortcuts come from dArkOS and still work in every emulator: hold Function and press D-pad up or down for brightness. The volume buttons work on their own.
+One dArkOS shortcut is kept on purpose, because readOS documents it: hold Function and press D-pad up or down for brightness. It comes from dArkOS's `ogage` program, which also handles the volume buttons.
 
 ## The lists you can edit
 

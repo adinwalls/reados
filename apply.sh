@@ -123,6 +123,15 @@ for RA in retroarch retroarch32; do
     k="${line%% = *}"; v="${line#* = }"; v="${v%\"}"; v="${v#\"}"
     setcfg "$cfg" "$k" "$v"
   done < "$O/retroarch-menu.cfg"
+  # No dArkOS button shortcuts in games (Select+Start twice to quit, Select with a shoulder button to save or load,
+  # and the rest). Function and power are the only controls. Only controller buttons are cleared: the keyboard
+  # keys that darkkeys sends (F1 = menu, Esc twice = quit) stay as they are.
+  for c in "$cfg" "$cfg.vert"; do
+    [ -f "$c" ] || continue
+    sed -i -E '/^input_player[0-9]/! s/^(input_[a-z0-9_]+_(btn|axis|mbtn)) = .*/\1 = "nul"/' "$c"
+    setcfg "$c" input_menu_toggle_gamepad_combo 0
+    setcfg "$c" input_quit_gamepad_combo 0
+  done
   OZ="$ROOT/home/ark/.config/$RA/assets/ozone"   # swap Ozone's fonts for our lower-case Lora-based ones
   if [ -d "$OZ" ]; then
     for f in regular bold; do
@@ -149,6 +158,19 @@ for RA in retroarch retroarch32; do
       echo "#reference \"/home/ark/.config/$RA/shaders/shaders_glsl/handheld/$sh.glslp\"" > "${ov%.cfg}.glslp"
     fi
   done < "$O/retroarch-overrides.txt"
+done
+
+echo "== shortcuts: no dArkOS quit combo or save/load buttons outside RetroArch"
+# dArkOS starts killer_daemon beside PPSSPP, Doom and other stand-alone emulators: Select+Start kills the game.
+# Its launch scripts still start and stop the service, so it stays, but runs a program that does nothing.
+# Holding Function is how a game is left (darkkeys).
+mkdir -p "$ROOT/etc/systemd/system/killer_daemon.service.d"
+printf '[Service]\nExecStart=\nExecStart=/bin/sleep infinity\n' > "$ROOT/etc/systemd/system/killer_daemon.service.d/reados.conf"
+# PPSSPP: no single-button save state and load state. Its own menu (tap Function) has both.
+for ini in "$ROOT"/opt/ppsspp*/backupforromsfolder/ppsspp/PSP/SYSTEM/controls.ini; do
+  [ -f "$ini" ] || continue
+  [ -f "$ini.pre-minimal" ] || cp "$ini" "$ini.pre-minimal"
+  sed -i -E '/^(Save State|Load State) = /d' "$ini"
 done
 
 echo "== branding: readOS boot logo and splash, no dArkOS welcome text"

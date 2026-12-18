@@ -1,0 +1,41 @@
+#!/bin/sh
+# readOS: USB file transfer, always on. Plug the handheld into a computer and its card shows up.
+#
+# The firmware's own USB set-up (usbgadget --start) stops at its "network" mode, which this
+# handheld's kernel cannot do, and so never reaches file transfer. This sets up file transfer (MTP)
+# directly, the same way the firmware's script would have, and starts the firmware's MTP program.
+. /etc/os-release
+G=/sys/kernel/config/usb_gadget/mtp
+UDC="$(ls -1 /sys/class/udc | head -n1)"
+[ -n "$UDC" ] || exit 0
+[ "$(cat "/sys/class/udc/$UDC/function" 2>/dev/null)" = mtp ] && exit 0        # already running
+modprobe -q usb_f_fs 2>/dev/null
+if [ ! -d "$G" ]; then
+  mkdir "$G" || exit 1
+  echo 0x0200 > "$G/bcdUSB"
+  echo 0x1d6b > "$G/idVendor"
+  echo 0x0104 > "$G/idProduct"
+  mkdir "$G/strings/0x409"
+  echo readOS > "$G/strings/0x409/manufacturer"
+  echo "GKD350H Ultra" > "$G/strings/0x409/product"
+  cat /storage/.cache/systemd-machine-id > "$G/strings/0x409/serialnumber" 2>/dev/null
+  mkdir "$G/configs/c.1"
+  echo 0xC0 > "$G/configs/c.1/bmAttributes"
+  echo 0xfe > "$G/configs/c.1/MaxPower"
+  mkdir "$G/configs/c.1/strings/0x409"
+  echo mtp > "$G/configs/c.1/strings/0x409/configuration"
+  mkdir "$G/functions/ffs.mtp" || exit 1
+  ln -s "$G/functions/ffs.mtp" "$G/configs/c.1"
+fi
+for sw in /sys/class/udc/$UDC/device/usb_role/*/role; do
+  [ -e "$sw" ] && echo device > "$sw"
+done
+if ! grep -q " /dev/ffs-umtp " /proc/mounts; then
+  mkdir -p /dev/ffs-umtp
+  mount mtp -t functionfs /dev/ffs-umtp || exit 1
+fi
+pidof umtprd >/dev/null || { /usr/sbin/umtprd >/dev/null 2>&1 & sleep 1; }
+echo "$UDC" > "$G/UDC" || exit 1
+mkdir -p /storage/.cache/usbgadget
+echo "USB_MODE=mtp" > /storage/.cache/usbgadget/usbgadget.conf
+exit 0

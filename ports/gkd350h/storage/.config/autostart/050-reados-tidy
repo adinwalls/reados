@@ -1,0 +1,11 @@
+#!/bin/sh
+# readOS: the firmware creates an empty folder on the card for every system it knows, at each start
+# (automount -> systemd-tmpfiles /usr/config/system-dirs.conf, which is read-only).  This removes the
+# ones readOS has dropped again.  Only empty folders are removed: rmdir refuses anything with files in it.
+LIST=/storage/.config/reados/removed-folders.txt
+[ -f "$LIST" ] || exit 0
+for name in $(cat "$LIST"); do
+  dir="/storage/roms/$name"
+  [ -d "$dir" ] && find "$dir" -depth -type d -exec rmdir {} \; 2>/dev/null
+done
+exit 0

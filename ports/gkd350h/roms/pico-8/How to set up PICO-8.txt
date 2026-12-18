@@ -1,0 +1,68 @@
+HOW TO SET UP PICO-8
+
+PICO-8 is a small paid program from Lexaloffle. readOS cannot include it, but once you add your own copy you get Splore: a built-in browser for thousands of free PICO-8 games, played straight from the internet.
+
+There is no licence key to type in. The files you download after buying are your licence.
+
+
+WHAT YOU NEED
+
+- A computer
+- An SD card reader
+- Wi-Fi on the handheld (Splore needs it)
+
+
+STEP 1. BUY PICO-8
+
+1. On your computer, go to www.lexaloffle.com
+2. Open the PICO-8 page and buy it.
+3. You get a Lexaloffle account. Stay signed in.
+
+
+STEP 2. DOWNLOAD THE RIGHT VERSION
+
+1. On lexaloffle.com, open your account's Downloads page.
+2. Find PICO-8 and download the RASPBERRY PI version.
+   It is a zip file. Not Windows, not Mac, not Linux.
+3. Unzip it. Inside is a folder with several files.
+
+
+STEP 3. COPY TWO FILES TO THE CARD
+
+1. Switch the handheld off and take out the SD card.
+2. Put the card in your computer.
+3. On the card, open the folder named roms, then the folder named pico-8 inside it.
+   (This guide is in that same folder.)
+4. From the unzipped folder, copy these two files into it:
+
+      pico8_64
+      pico8.dat
+
+   Keep the names exactly as they are.
+5. Eject the card safely and put it back in the handheld.
+
+
+STEP 4. CONNECT TO WI-FI
+
+Switch the handheld on and connect it to Wi-Fi.
+
+
+STEP 5. OPEN SPLORE
+
+1. Open PICO-8 in the main list.
+2. Open Splore.
+3. Left and right change the category. Pick a game and press A.
+
+Games you open are kept on the card, so favourites also work without Wi-Fi.
+
+
+IF SPLORE DOES NOT START
+
+- Check both files are in the pico-8 folder, not inside another folder.
+- Check the names: pico8_64 and pico8.dat, all lower case.
+- Check you downloaded the Raspberry Pi version.
+
+
+YOUR OWN CARTS
+
+PICO-8 games you have downloaded (files ending in .p8 or .p8.png) also go in the pico-8 folder. They appear in the list next to Splore.

@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""readOS guard for the GKD350H Ultra: puts readOS's own settings back.
+
+The stock settings menu is part of the firmware's menu program and cannot be shortened, so a setting
+readOS depends on can be changed there. This runs each time the list menu starts (so at every power-on,
+before the menu reads its files) and restores them. Everything else in the menu is left as the user set it.
+It only rewrites a file when something in it is wrong, and logs what it put back to guard.log.
+"""
+import os, re, sys, time
+
+ES = "/storage/.config/emulationstation"
+LOG = "/storage/.config/reados/guard.log"
+THEME = "readOS-Paper"
+HIDDEN = ["scummvm", "mplayer", "tools", "ports"]
+
+SYSTEM_CFG = {                       # /storage/.config/system/configs/system.cfg
+    "system.autohotkeys": "0",       # or the firmware rewrites RetroArch's shortcuts at every game start
+    "global.savestates": "0",        # no save-state manager before a game: it stops the game resuming
+    "key.dpad.events": "0",          # no stock Select + D-pad volume and brightness
+    "key.function.a": "READOS_NONE", # no stock shortcuts on Select or Menu + volume buttons
+    "key.function.b": "READOS_NONE",
+}
+RETROARCH = {                        # /storage/.config/retroarch/retroarch.cfg
+    "input_enable_hotkey_btn": "nul", "input_menu_toggle_btn": "nul", "input_menu_toggle": "f1",
+    "input_exit_emulator_btn": "nul", "input_save_state_btn": "nul", "input_load_state_btn": "nul",
+    "input_toggle_fast_forward_btn": "nul", "input_hold_fast_forward_btn": "nul", "input_rewind_btn": "nul",
+    "input_fps_toggle_btn": "nul", "input_pause_toggle_btn": "nul", "input_reset_btn": "nul",
+    "input_screenshot_btn": "nul", "input_state_slot_increase_btn": "nul", "input_state_slot_decrease_btn": "nul",
+    "input_toggle_slowmotion_btn": "nul",
+    "quit_on_close_content": "1",            # Close Content leaves the game
+    "savestate_thumbnail_enable": "false",   # no preview over the in-game menu
+    "network_cmd_enable": "true",
+    "menu_show_rewind": "false", "menu_show_latency": "false",
+}
+JOYPAD = {"input_enable_hotkey_btn": "nul", "input_menu_toggle_btn": "nul"}
+
+fixed = []
+
+
+DRY = "--dry" in sys.argv            # say what would be put back, change nothing
+
+
+def write(path, text):
+    if DRY:
+        return
+    mode = os.stat(path).st_mode & 0o777
+    with open(path + ".reados-new", "w", encoding="utf-8") as f:
+        f.write(text); f.flush(); os.fsync(f.fileno())
+    os.chmod(path + ".reados-new", mode)
+    os.replace(path + ".reados-new", path)
+
+
+def key_values(path, wanted, sep, quote):
+    """Make every KEY<sep>VALUE line in wanted true in the file at path."""
+    try:
+        text = open(path, encoding="utf-8").read()
+    except OSError:
+        return
+    new = text
+    for key, value in wanted.items():
+        line = "%s%s%s" % (key, sep, '"%s"' % value if quote else value)
+        pat = re.compile(r"^%s\s*=\s*(.*)$" % re.escape(key), re.M)
+        m = pat.search(new)
+        if not m:
+            new = new.rstrip("\n") + "\n" + line + "\n"
+            fixed.append("%s: added %s" % (os.path.basename(path), key))
+        elif m.group(1).strip().strip('"') != value:
+            new = pat.sub(lambda _: line, new)
+            fixed.append("%s: %s was %s" % (os.path.basename(path), key, m.group(1).strip()))
+    if new != text:
+        write(path, new)
+
+
+def es_settings():
+    path = ES + "/es_settings.cfg"
+    try:
+        text = open(path, encoding="utf-8").read()
+    except OSError:
+        return
+    new = text
+
+    def setting(kind, name, value, check=None, add=True):
+        nonlocal new
+        line = '<%s name="%s" value="%s" />' % (kind, name, value)
+        m = re.search(r'<%s name="%s" value="([^"]*)" />' % (kind, re.escape(name)), new)
+        if not m and not add:
+            return
+        if not m:
+            new = new.replace("</config>", "\t" + line + "\n</config>") if "</config>" in new else new.rstrip("\n") + "\n\t" + line + "\n"
+            fixed.append("menu: added %s" % name)
+        elif not (check(m.group(1)) if check else m.group(1) == value):
+            new = new.replace(m.group(0), line)
+            fixed.append("menu: %s was %s" % (name, m.group(1)))
+
+    themes = ES + "/themes"
+    def reados_theme(name):                          # any readOS theme is fine, a stock one is not
+        return name.startswith("readOS-") and os.path.isdir(os.path.join(themes, name))
+    setting("string", "ThemeSet", THEME, reados_theme)
+    setting("string", "TransitionStyle", "instant")
+    setting("string", "UIMode", "Full", add=False)   # absent means Full
+    m = re.search(r'<string name="HiddenSystems" value="([^"]*)" />', new)
+    have = [h for h in (m.group(1).split(";") if m else []) if h]
+    want = have + [h for h in HIDDEN if h not in have]
+    setting("string", "HiddenSystems", ";".join(want), lambda v: all(h in v.split(";") for h in HIDDEN))
+    if new != text:
+        write(path, new)
+
+
+def es_input():
+    """The Menu button, Select and the stick button must not be mapped in the list menu: readOS handles Menu."""
+    path = ES + "/es_input.cfg"
+    try:
+        text = open(path, encoding="utf-8").read()
+        i = text.index('deviceName="gkd_atom_joypad"'); j = text.index("</inputConfig>", i)
+    except (OSError, ValueError):
+        return
+    block = text[i:j]
+    new = re.sub(r'\n[ \t]*<input name="select"[^\n]*', "", block)
+    new = re.sub(r'\n[ \t]*<input name="[a-z0-9]+" type="button" id="10"[^\n]*', "", new)
+    if '<input name="start" type="button" id="9"' in new:          # stock map: Start opens the menu
+        new = re.sub(r'\n[ \t]*<input name="start" type="button" id="9"[^\n]*', "", new)
+    if new != block:
+        write(path, text[:i] + new + text[j:])
+        fixed.append("menu buttons: put back")
+
+
+def launcher():
+    """Games must start through readOS's launcher (recents, and saving so a game resumes)."""
+    path = ES + "/es_systems.cfg"
+    try:
+        text = open(path, encoding="utf-8").read()
+    except OSError:
+        return
+    new = re.sub(r"<command>(?:/usr/bin/)?runemu\.sh ", "<command>/storage/.config/reados/runemu.sh ", text)
+    new = re.sub(r"\n[ \t]*<(manufacturer|hardware|release)>[^\n]*", "", new)
+    if new != text and new.rstrip().endswith("</systemList>"):
+        write(path, new)
+        fixed.append("systems: launcher or pop-up lists put back")
+
+
+OWN_SYSTEMS = {       # readOS's own entries in the main list: name -> (full name, folder, file endings, command)
+    "books": ("Books", "/storage/roms/books", ".epub .EPUB .txt .TXT", "/storage/.config/reados/reader.sh %ROM%"),
+    "music": ("Music", "/storage/roms/music", ".mp3 .MP3 .flac .FLAC .ogg .OGG .opus .m4a .M4A .aac .wav .WAV .wma",
+              "/storage/.config/reados/music.sh %ROM%"),
+    "options": ("Options", "/storage/.config/reados/options", ".sh", "/bin/sh %ROM%"),
+}
+
+
+def own_systems():
+    """Books, music and options must be in the list of systems, with readOS's own programs behind them."""
+    path = ES + "/es_systems.cfg"
+    try:
+        text = open(path, encoding="utf-8").read()
+    except OSError:
+        return
+    new = text
+    for name, (full, folder, endings, command) in OWN_SYSTEMS.items():
+        block = ("\t<system>\n\t\t<name>%s</name>\n\t\t<fullname>%s</fullname>\n\t\t<path>%s</path>\n"
+                 "\t\t<extension>%s</extension>\n\t\t<command>%s</command>\n\t\t<platform>%s</platform>\n"
+                 "\t\t<theme>%s</theme>\n\t</system>\n" % (name, full, folder, endings, command, name, name))
+        m = re.search(r"\t<system>\n\t\t<name>%s</name>.*?\n\t</system>\n" % name, new, re.S)
+        if m and m.group(0) != block:
+            new = new.replace(m.group(0), block)
+            fixed.append("systems: %s put back" % name)
+        elif not m and new.count("</systemList>") == 1:
+            new = new.replace("</systemList>", block + "</systemList>")
+            fixed.append("systems: %s added" % name)
+    if new != text and new.rstrip().endswith("</systemList>"):
+        write(path, new)
+    for folder in ("/storage/roms/books", "/storage/roms/music"):
+        if not DRY and os.path.isdir("/storage/roms") and not os.path.isdir(folder):
+            try:
+                os.makedirs(folder)
+            except OSError:
+                pass
+
+
+def main():
+    for step in (es_settings, es_input, launcher, own_systems,
+                 lambda: key_values("/storage/.config/system/configs/system.cfg", SYSTEM_CFG, "=", False),
+                 lambda: key_values("/storage/.config/retroarch/retroarch.cfg", RETROARCH, " = ", True),
+                 # /tmp/joypads is the merged view of the firmware's files and ours; never write beneath it
+                 lambda: key_values("/tmp/joypads/gkd_atom_joypad.cfg", JOYPAD, " = ", True)):
+        try:
+            step()
+        except Exception as ex:                          # one file going wrong must not stop the others
+            fixed.append("guard error: %r" % ex)
+    if fixed and not DRY:
+        try:
+            with open(LOG, "a") as f:
+                f.write("%s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), "; ".join(fixed) or "all in place"))
+        except OSError:
+            pass
+    print("; ".join(fixed) or "all in place")
+
+
+if __name__ == "__main__":
+    main()

@@ -216,6 +216,12 @@ cat > /etc/systemd/system/emulationstation.service.d/10-reados.conf <<'READOS_EO
 ExecStartPre=+-/usr/bin/python3 /usr/local/bin/reados-prestart.py
 READOS_EOF
 systemctl daemon-reload
+
+# ---- 0.1.2 also: "y favs" in the hints under a list of games ----
+for t in /etc/emulationstation/themes/*/theme.xml; do
+  [ -f "$t" ] || continue
+  grep -q "y  favs" "$t" || sed -i 's|a  play   ·   b  back   ·   fn  menu|a  play   ·   b  back   ·   y  favs   ·   fn  menu|' "$t"
+done
 sync
 
 exit 0

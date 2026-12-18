@@ -301,8 +301,20 @@ def open_devices():
     return devs
 
 
+FN_HELD_FLAG = "/run/reados-fn-held"    # while it exists, ogage's volume changes are dropped (ogage-bin/amixer)
+
+def fn_held(down):
+    try:
+        if down:
+            open(FN_HELD_FLAG, "w").close()
+        elif os.path.exists(FN_HELD_FLAG):
+            os.unlink(FN_HELD_FLAG)
+    except OSError as ex:
+        log(f"could not update {FN_HELD_FLAG}: {ex}")
+
 def main():
     load_conf()
+    fn_held(False)
     log(f"darkkeys start: FN_BUTTON={FN_BUTTON} ({key_name(FN_BUTTON)}) HOLD={HOLD_SECONDS} TAP={TAP_SECONDS} EXIT={EXIT_SECONDS}")
     devs = []
     for _ in range(30):                 # input devices can appear a little late
@@ -401,7 +413,10 @@ def main():
                 elif ev.code == FN_BUTTON:
                     if ev.value == 1:
                         fn_down, fn_dirty, fn_fired = time.monotonic(), False, False
-                    elif ev.value == 0 and fn_down is not None:
+                        fn_held(True)
+                    elif ev.value == 0:
+                        fn_held(False)
+                    if ev.value == 0 and fn_down is not None:
                         held = time.monotonic() - fn_down
                         log(f"Function released after {held:.2f}s (dirty={fn_dirty} fired={fn_fired})")
                         if not fn_dirty and not fn_fired and held <= TAP_SECONDS and tell_music(signal.SIGUSR2, "Function tap"):

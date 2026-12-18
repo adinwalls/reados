@@ -1,0 +1,7 @@
+#!/bin/sh
+# readOS: volume belongs to the volume buttons only.
+# ogage (dArkOS's shortcut listener) changes volume through "amixer", also for its Function + D-pad
+# shortcut. ogage finds this file first (see ogage.service.d/10-reados.conf). While Function is held,
+# darkkeys keeps /run/reados-fn-held in place and the change is dropped; otherwise it goes through.
+[ -e /run/reados-fn-held ] && exit 0
+exec /usr/bin/amixer "$@"

@@ -108,7 +108,33 @@ def pico8():
         print("pico-8: wrote", name)
 
 
-for step in (systems, settings, pico8):
+def emulators():
+    """Games run in RetroArch only, so that Home, saving and the readOS menu work the same everywhere.
+    Every other choice of emulator (stand-alone programs with their own menus) is taken out of the lists;
+    the first RetroArch choice left is what a system then uses. PICO-8 is the exception: it has no
+    RetroArch-only way to run Splore. A system that would be left with nothing is not touched."""
+    text = open(SYSTEMS, encoding="utf-8").read()
+    changed = []
+
+    def one(m):
+        block = m.group(0)
+        if "<name>pico-8</name>" in block:
+            return block
+        ems = list(re.finditer(r'[ \t]*<emulator name="([^"]*)">.*?</emulator>[ \t]*\n?', block, re.S))
+        drop = [e for e in ems if e.group(1) not in ("retroarch", "retroarch32")]
+        if not drop or len(drop) == len(ems):
+            return block
+        for e in reversed(drop):
+            block = block[:e.start()] + block[e.end():]
+        changed.append(re.search(r"<name>([^<]*)</name>", block).group(1))
+        return block
+    new = re.sub(r"<system>.*?</system>", one, text, flags=re.S)
+    if changed and new.count("<system>") == text.count("<system>"):
+        write(SYSTEMS, new)
+        print("RetroArch only: " + ", ".join(changed))
+
+
+for step in (systems, settings, pico8, emulators):
     try:
         step()
     except Exception as ex:

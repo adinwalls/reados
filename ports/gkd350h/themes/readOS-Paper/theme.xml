@@ -11,7 +11,7 @@
       <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath><fontSize>0.034</fontSize>
     </menuText>
     <menuText name="menutext">
-      <fontPath>./assets/FolioLowercase-Regular.ttf</fontPath><fontSize>0.062</fontSize>
+      <fontPath>./assets/FolioLowercase-Regular.ttf</fontPath><fontSize>0.05</fontSize>
       <color>6E6E6E</color><selectedColor>111111</selectedColor>
       <selectorColor>DEDAD0</selectorColor><selectorColorEnd>DEDAD0</selectorColorEnd>
       <separatorColor>C5C1B7</separatorColor>

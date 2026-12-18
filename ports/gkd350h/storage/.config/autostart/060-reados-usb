@@ -34,6 +34,9 @@ if ! grep -q " /dev/ffs-umtp " /proc/mounts; then
   mkdir -p /dev/ffs-umtp
   mount mtp -t functionfs /dev/ffs-umtp || exit 1
 fi
+# High-speed USB only: left at its default the port waits for a USB 3 link that never comes, on any
+# cable, and the computer sees nothing.
+[ -e "$G/max_speed" ] && echo high-speed > "$G/max_speed"
 pidof umtprd >/dev/null || { /usr/sbin/umtprd >/dev/null 2>&1 & sleep 1; }
 echo "$UDC" > "$G/UDC" || exit 1
 mkdir -p /storage/.cache/usbgadget

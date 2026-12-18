@@ -3,3 +3,4 @@ pspminis 3do cdi supervision vectrex coleco intellivision channelf odyssey video
 c128 c16 vic20 pet msx2 pc pc88 pc98 x1 x68000 zx81 zxspectrum mac dos windows moto palm
 openbor daphne doom easyrpg j2me zmachine moonlight amiga amigacd32 amstradcpc
 arduboy uzebox vircon32 wasm4 chip-8 tic-80
+ps2 saturn

@@ -11,7 +11,7 @@ import os, re, sys, time
 ES = "/storage/.config/emulationstation"
 LOG = "/storage/.config/reados/guard.log"
 THEME = "readOS-Paper"
-HIDDEN = ["scummvm", "mplayer", "tools", "ports"]
+HIDDEN = ["scummvm", "mplayer", "tools", "ports", "psp", "ps2", "saturn"]   # the last three: no RetroArch core here
 
 SYSTEM_CFG = {                       # /storage/.config/system/configs/system.cfg
     "system.autohotkeys": "0",       # or the firmware rewrites RetroArch's shortcuts at every game start
@@ -23,7 +23,17 @@ SYSTEM_CFG = {                       # /storage/.config/system/configs/system.cf
     "psx.core": "swanstation",
     "dreamcast.emulator": "retroarch",
     "dreamcast.core": "flycast",
+    "nds.emulator": "retroarch",
+    "nds.core": "melondsds",
 }
+MELONDS = {                          # Nintendo DS: one screen at a time, filling the display; R2 swaps top and bottom
+    "melonds_number_of_screen_layouts": "2",
+    "melonds_screen_layout1": "top",
+    "melonds_screen_layout2": "bottom",
+    "melonds_show_current_layout": "disabled",
+}
+MELONDS_OPT = "/storage/.config/retroarch/config/melonDS DS/melonDS DS.opt"
+
 RETROARCH = {                        # /storage/.config/retroarch/retroarch.cfg
     "input_enable_hotkey_btn": "nul", "input_menu_toggle_btn": "nul", "input_menu_toggle": "f1",
     "input_exit_emulator_btn": "nul", "input_save_state_btn": "nul", "input_load_state_btn": "nul",
@@ -183,6 +193,7 @@ def main():
     for step in (es_settings, es_input, launcher, own_systems,
                  lambda: key_values("/storage/.config/system/configs/system.cfg", SYSTEM_CFG, "=", False),
                  lambda: key_values("/storage/.config/retroarch/retroarch.cfg", RETROARCH, " = ", True),
+                 lambda: key_values(MELONDS_OPT, MELONDS, " = ", True),
                  # /tmp/joypads is the merged view of the firmware's files and ours; never write beneath it
                  lambda: key_values("/tmp/joypads/gkd_atom_joypad.cfg", JOYPAD, " = ", True)):
         try:

@@ -233,16 +233,36 @@ def brightness(direction):
     subprocess.Popen(["/bin/sh", "-c", ". /etc/profile; now=$(get_setting display.brightness); now=${now:-50}; " + step],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+def splash(line1, line2=""):
+    """The power-down card, over whatever is showing. False if it could not be started."""
+    try:
+        env = dict(os.environ, HOME="/storage", XDG_RUNTIME_DIR="/run/0-runtime-dir",
+                   WAYLAND_DISPLAY="wayland-1", SDL_VIDEODRIVER="wayland")
+        socks = [f for f in os.listdir("/run/0-runtime-dir") if f.startswith("sway-ipc.")]
+        if socks:      # the menu must not be full-screen underneath, or the card is never drawn (see recents)
+            subprocess.run(["swaymsg", "-s", "/run/0-runtime-dir/" + socks[0],
+                            '[app_id="emulationstation"] fullscreen disable'],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+        subprocess.Popen(["python3", "/storage/.config/reados/reados-splash.py", "60", line1, line2],
+                         env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(0.8)                        # long enough to be on screen before the game closes
+        return True
+    except Exception as ex:
+        log("splash: %r" % ex)
+        return False
+
 def switch_off(fds):
     log("hold: switching off")
-    if pids("retroarch"):
-        take_picture()                         # before the screen goes dark
-    backlight(False)                           # dark screen = "you can let go now"
+    game = bool(pids("retroarch"))
+    if game:
+        take_picture()                         # before the card covers the game
+    if not splash("saving and" if game else "powering down", "powering down" if game else ""):
+        backlight(False)                       # no card: a dark screen says "you can let go now"
     close_game(picture=False)
     # A console that loses power with the key still down starts straight up again, so wait for the release.
     if key_is_down(fds, True, 20):
         log("key still held after 20 s")
-    time.sleep(0.4)
+    time.sleep(1.0)                            # the card stays readable for a moment
     log("power off")
     subprocess.run(["systemctl", "poweroff"])
     time.sleep(30)

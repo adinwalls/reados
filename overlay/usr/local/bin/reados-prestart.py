@@ -7,6 +7,8 @@ cannot be switched off by itself. So readOS keeps the systems in alphabetical or
 menu reads, tells the menu not to sort, and removes the maker, hardware and year notes the other
 lists are built from. With nothing to jump by, B does nothing on the main list.
 
+It also keeps the PICO-8 list in shape: a "Splore" entry and a set-up guide (see pico8 below).
+
 Safe to run again and again: a file is rewritten only if something in it has to change.
 Paths can be given for testing: reados-prestart.py <es_systems.cfg> <es_settings.cfg>
 """
@@ -63,7 +65,50 @@ def settings():
     print("menu sorting switched off")
 
 
-for step in (systems, settings):
+GUIDE = "/usr/local/share/darkos-minimal/pico8-guide.txt"
+SPLORE = "pico-8 cartridge // http://www.pico-8.com\nversion 41\n__lua__\n-- readOS: choosing this in the PICO-8 list starts Splore\n"
+
+
+def pico8():
+    """The PICO-8 list: a "Splore" entry and a set-up guide, both opened through reados-pico8.sh."""
+    text = open(SYSTEMS, encoding="utf-8").read()
+    m = re.search(r"<system>(?:(?!</system>).)*?<name>pico-8</name>.*?</system>", text, re.S)
+    if not m:
+        return
+    block = new = m.group(0)
+    new = new.replace("/usr/local/bin/pico8.sh %EMULATOR%", "/usr/local/bin/reados-pico8.sh %EMULATOR%")
+    ext = re.search(r"<extension>([^<]*)</extension>", new)
+    if ext and ".txt" not in ext.group(1).split():
+        new = new.replace(ext.group(0), "<extension>%s .txt .TXT</extension>" % ext.group(1).strip())
+    if new != block:
+        write(SYSTEMS, text.replace(block, new))
+        print("pico-8 entry updated")
+    path = re.search(r"<path>([^<]*)</path>", new)
+    carts = path.group(1).rstrip("/") if path else ""
+    card = "/" + carts.strip("/").split("/")[0] if carts else ""
+    if not carts or not (os.path.isdir(carts) or os.path.ismount(card)):
+        return                                # the games card is not there: write nothing
+    os.makedirs(carts, exist_ok=True)
+    st = os.stat(carts)
+    wanted = {"Splore.p8": SPLORE}
+    if os.path.isfile(GUIDE):
+        wanted["How to set up PICO-8.txt"] = open(GUIDE, encoding="utf-8").read()
+    for name, body in wanted.items():
+        f = os.path.join(carts, name)
+        try:
+            if open(f, encoding="utf-8").read() == body:
+                continue
+        except (OSError, UnicodeDecodeError):
+            pass
+        open(f, "w", encoding="utf-8").write(body)
+        try:
+            os.chown(f, st.st_uid, st.st_gid)
+        except OSError:
+            pass
+        print("pico-8: wrote", name)
+
+
+for step in (systems, settings, pico8):
     try:
         step()
     except Exception as ex:

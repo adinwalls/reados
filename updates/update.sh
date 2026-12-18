@@ -144,6 +144,8 @@ cannot be switched off by itself. So readOS keeps the systems in alphabetical or
 menu reads, tells the menu not to sort, and removes the maker, hardware and year notes the other
 lists are built from. With nothing to jump by, B does nothing on the main list.
 
+It also keeps the PICO-8 list in shape: a "Splore" entry and a set-up guide (see pico8 below).
+
 Safe to run again and again: a file is rewritten only if something in it has to change.
 Paths can be given for testing: reados-prestart.py <es_systems.cfg> <es_settings.cfg>
 """
@@ -200,7 +202,50 @@ def settings():
     print("menu sorting switched off")
 
 
-for step in (systems, settings):
+GUIDE = "/usr/local/share/darkos-minimal/pico8-guide.txt"
+SPLORE = "pico-8 cartridge // http://www.pico-8.com\nversion 41\n__lua__\n-- readOS: choosing this in the PICO-8 list starts Splore\n"
+
+
+def pico8():
+    """The PICO-8 list: a "Splore" entry and a set-up guide, both opened through reados-pico8.sh."""
+    text = open(SYSTEMS, encoding="utf-8").read()
+    m = re.search(r"<system>(?:(?!</system>).)*?<name>pico-8</name>.*?</system>", text, re.S)
+    if not m:
+        return
+    block = new = m.group(0)
+    new = new.replace("/usr/local/bin/pico8.sh %EMULATOR%", "/usr/local/bin/reados-pico8.sh %EMULATOR%")
+    ext = re.search(r"<extension>([^<]*)</extension>", new)
+    if ext and ".txt" not in ext.group(1).split():
+        new = new.replace(ext.group(0), "<extension>%s .txt .TXT</extension>" % ext.group(1).strip())
+    if new != block:
+        write(SYSTEMS, text.replace(block, new))
+        print("pico-8 entry updated")
+    path = re.search(r"<path>([^<]*)</path>", new)
+    carts = path.group(1).rstrip("/") if path else ""
+    card = "/" + carts.strip("/").split("/")[0] if carts else ""
+    if not carts or not (os.path.isdir(carts) or os.path.ismount(card)):
+        return                                # the games card is not there: write nothing
+    os.makedirs(carts, exist_ok=True)
+    st = os.stat(carts)
+    wanted = {"Splore.p8": SPLORE}
+    if os.path.isfile(GUIDE):
+        wanted["How to set up PICO-8.txt"] = open(GUIDE, encoding="utf-8").read()
+    for name, body in wanted.items():
+        f = os.path.join(carts, name)
+        try:
+            if open(f, encoding="utf-8").read() == body:
+                continue
+        except (OSError, UnicodeDecodeError):
+            pass
+        open(f, "w", encoding="utf-8").write(body)
+        try:
+            os.chown(f, st.st_uid, st.st_gid)
+        except OSError:
+            pass
+        print("pico-8: wrote", name)
+
+
+for step in (systems, settings, pico8):
     try:
         step()
     except Exception as ex:
@@ -216,6 +261,109 @@ cat > /etc/systemd/system/emulationstation.service.d/10-reados.conf <<'READOS_EO
 ExecStartPre=+-/usr/bin/python3 /usr/local/bin/reados-prestart.py
 READOS_EOF
 systemctl daemon-reload
+
+# ---- 0.1.2 also: PICO-8 gets a "Splore" entry and a set-up guide ----
+# reados-prestart.py (above) puts both in the PICO-8 list each time the menu starts.
+cat > /usr/local/bin/reados-pico8.sh <<'READOS_EOF'
+#!/bin/bash
+# readOS: what the PICO-8 list starts. Usage: reados-pico8.sh <emulator> <file>
+#   "How to set up PICO-8.txt"  opens in the reader
+#   "Splore"                    starts Splore, PICO-8's own game browser; without the owner's copy of
+#                               PICO-8 on the card it opens the guide instead of an error
+#   anything else               goes to the stock launcher unchanged
+emu="$1"; rom="$2"
+base="$(basename -- "$rom")"; low="${base,,}"
+carts="$(dirname -- "$rom")"; home="$(dirname -- "$carts")"
+guide="$carts/How to set up PICO-8.txt"
+[ -f "$guide" ] || guide=/usr/local/share/darkos-minimal/pico8-guide.txt
+case "$low" in
+  *.txt)
+    exec /usr/local/bin/darkreader.sh "$rom" ;;
+  splore.p8)
+    have=""
+    { [ -f "$home/pico8_64" ] || [ -f "$home/pico8_dyn" ]; } && [ -f "$home/pico8.dat" ] && have=1
+    [ -n "$(find "$home" -maxdepth 1 -iname '*raspi.zip' 2>/dev/null | head -1)" ] && have=1   # the stock launcher unpacks it
+    [ -n "$have" ] || exec /usr/local/bin/darkreader.sh "$guide"
+    case "$emu" in float-scaled|pixel-perfect|full-screen) ;; *) emu=pixel-perfect ;; esac   # the stand-in player has no Splore
+    exec /usr/local/bin/pico8.sh "$emu" "$carts/zzzsplore.p8" ;;    # the name the stock launcher knows Splore by
+esac
+exec /usr/local/bin/pico8.sh "$@"
+READOS_EOF
+chmod 755 /usr/local/bin/reados-pico8.sh
+install -d -m 755 /usr/local/share/darkos-minimal
+cat > /usr/local/share/darkos-minimal/pico8-guide.txt <<'READOS_EOF'
+HOW TO SET UP PICO-8
+
+PICO-8 is a small paid program from Lexaloffle. readOS cannot include it, but once you add your own copy you get Splore: a built-in browser for thousands of free PICO-8 games, played straight from the internet.
+
+There is no licence key to type in. The files you download after buying are your licence.
+
+Until you add it, PICO-8 games you copy to the card still play, in a free stand-in player. Only Splore needs the real thing.
+
+
+WHAT YOU NEED
+
+- A computer
+- An SD card reader
+- Wi-Fi on the handheld (Splore needs it)
+
+
+STEP 1. BUY PICO-8
+
+1. On your computer, go to www.lexaloffle.com
+2. Open the PICO-8 page and buy it.
+3. You get a Lexaloffle account. Stay signed in.
+
+
+STEP 2. DOWNLOAD THE RIGHT VERSION
+
+1. On lexaloffle.com, open your account's Downloads page.
+2. Find PICO-8 and download the RASPBERRY PI version.
+   It is a zip file. Not Windows, not Mac, not Linux.
+3. Unzip it. Inside is a folder with several files.
+
+
+STEP 3. COPY TWO FILES TO THE CARD
+
+1. Switch the handheld off and take out the SD card.
+2. Put the card in your computer.
+3. On the card, open the folder named pico-8.
+   (Inside it is a folder named carts. Do not go into that one.)
+4. From the unzipped folder, copy these two files into pico-8:
+
+      pico8_64
+      pico8.dat
+
+   Keep the names exactly as they are.
+5. Eject the card safely and put it back in the handheld.
+
+
+STEP 4. CONNECT TO WI-FI
+
+Switch the handheld on and connect it to Wi-Fi.
+
+
+STEP 5. OPEN SPLORE
+
+1. Open PICO-8 in the main list.
+2. Open Splore.
+3. Left and right change the category. Pick a game and press A.
+
+Games you open are kept on the card, so favourites also work without Wi-Fi.
+
+
+IF SPLORE DOES NOT START
+
+- If this guide opens when you choose Splore, the two files were not found.
+- Check both files are in the pico-8 folder, not inside carts or another folder.
+- Check the names: pico8_64 and pico8.dat, all lower case.
+- Check you downloaded the Raspberry Pi version.
+
+
+YOUR OWN CARTS
+
+PICO-8 games you have downloaded (files ending in .p8 or .p8.png) go in the carts folder inside pico-8. They appear in the list next to Splore.
+READOS_EOF
 
 # ---- 0.1.2 also: "y favs" in the hints under a list of games ----
 for t in /etc/emulationstation/themes/*/theme.xml; do

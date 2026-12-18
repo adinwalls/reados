@@ -19,6 +19,10 @@ SYSTEM_CFG = {                       # /storage/.config/system/configs/system.cf
     "key.dpad.events": "0",          # no stock Select + D-pad volume and brightness
     "key.function.a": "READOS_NONE", # no stock shortcuts on Select or Menu + volume buttons
     "key.function.b": "READOS_NONE",
+    "psx.emulator": "retroarch",     # games run in RetroArch, so Home, saving and the readOS menu work the same
+    "psx.core": "swanstation",
+    "dreamcast.emulator": "retroarch",
+    "dreamcast.core": "flycast",
 }
 RETROARCH = {                        # /storage/.config/retroarch/retroarch.cfg
     "input_enable_hotkey_btn": "nul", "input_menu_toggle_btn": "nul", "input_menu_toggle": "f1",

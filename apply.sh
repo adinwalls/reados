@@ -46,6 +46,10 @@ if i >= 0:
     open(p, "w").write(s[:i] + block + s[i:])
 PYEOF
 fi
+# before the menu starts: systems kept in order by readOS, so B on the main list opens no "go to" list
+install -m 755 "$O/usr/local/bin/reados-prestart.py" "$ROOT/usr/local/bin/reados-prestart.py"
+install -d -m 755 "$ROOT/etc/systemd/system/emulationstation.service.d"
+install -m 644 "$O/etc/systemd/system/emulationstation.service.d/10-reados.conf" "$ROOT/etc/systemd/system/emulationstation.service.d/"
 # "books" entry: EmulationStation lists the books, darkreader shows the chosen one
 install -m 755 "$O/usr/local/bin/darkreader.py" "$ROOT/usr/local/bin/darkreader.py"
 install -m 755 "$O/usr/local/bin/darkreader.sh" "$ROOT/usr/local/bin/darkreader.sh"

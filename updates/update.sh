@@ -131,6 +131,91 @@ if [ ! -d /roms/books ]; then
   chown "$(stat -c '%u:%g' /roms)" /roms/books 2>/dev/null || true
 fi
 rm -rf "$D"
+
+# ---- 0.1.2 also: B on the main list no longer opens a "go to letter" list ----
+# A small program now runs before the menu starts; it keeps the systems in order itself (see its notes).
+cat > /usr/local/bin/reados-prestart.py <<'READOS_EOF'
+#!/usr/bin/env python3
+"""readOS: runs just before the list menu (EmulationStation) starts.
+
+Pressing B on the main list opened a "go to letter" list. That list belongs to the menu's own
+alphabetical sorting of systems (and has cousins for sorting by maker, hardware and decade), and it
+cannot be switched off by itself. So readOS keeps the systems in alphabetical order in the file the
+menu reads, tells the menu not to sort, and removes the maker, hardware and year notes the other
+lists are built from. With nothing to jump by, B does nothing on the main list.
+
+Safe to run again and again: a file is rewritten only if something in it has to change.
+Paths can be given for testing: reados-prestart.py <es_systems.cfg> <es_settings.cfg>
+"""
+import os, re, sys
+
+SYSTEMS = sys.argv[1] if len(sys.argv) > 2 else "/etc/emulationstation/es_systems.cfg"
+SETTINGS = sys.argv[2] if len(sys.argv) > 2 else "/home/ark/.emulationstation/es_settings.cfg"
+
+
+def write(path, text):
+    st = os.stat(path)
+    with open(path + ".reados-new", "w", encoding="utf-8") as f:
+        f.write(text); f.flush(); os.fsync(f.fileno())
+    os.chmod(path + ".reados-new", st.st_mode & 0o777)
+    try:
+        os.chown(path + ".reados-new", st.st_uid, st.st_gid)
+    except OSError:
+        pass
+    os.replace(path + ".reados-new", path)
+
+
+def systems():
+    text = open(SYSTEMS, encoding="utf-8").read()
+    blocks = list(re.finditer(r"[ \t]*<system>.*?</system>[ \t]*\n?", text, re.S))
+    if not blocks:
+        return
+    head, tail = text[:blocks[0].start()], text[blocks[-1].end():]
+    between = "".join(text[a.end():b.start()] for a, b in zip(blocks, blocks[1:]))
+    if between.strip():                       # something unexpected between systems (a comment): leave the file alone
+        return
+
+    def clean(block):
+        block = re.sub(r"\n[ \t]*<(manufacturer|hardware|release)>[^\n]*", "", block)
+        return block if block.endswith("\n") else block + "\n"
+
+    def name(block):                          # the name shown in the list; the menu sorted by this too
+        m = re.search(r"<fullname>([^<]*)</fullname>", block) or re.search(r"<name>([^<]*)</name>", block)
+        return (m.group(1).strip().lower() if m else ""), block
+    ordered = sorted((clean(b.group(0)) for b in blocks), key=name)
+    new = head + "".join(ordered) + tail
+    if new != text and new.count("<system>") == text.count("<system>") and "</systemList>" in new:
+        write(SYSTEMS, new)
+        print("systems put in order")
+
+
+def settings():
+    text = open(SETTINGS, encoding="utf-8").read()
+    line = '<string name="SortSystems" value="none" />'
+    m = re.search(r'<string name="SortSystems" value="[^"]*" />', text)
+    if m and m.group(0) == line:
+        return
+    new = text.replace(m.group(0), line) if m else text.rstrip("\n") + "\n" + line + "\n"
+    write(SETTINGS, new)
+    print("menu sorting switched off")
+
+
+for step in (systems, settings):
+    try:
+        step()
+    except Exception as ex:
+        print("reados-prestart: %s: %r" % (step.__name__, ex))
+READOS_EOF
+chmod 755 /usr/local/bin/reados-prestart.py
+python3 -m py_compile /usr/local/bin/reados-prestart.py
+install -d -m 755 /etc/systemd/system/emulationstation.service.d
+cat > /etc/systemd/system/emulationstation.service.d/10-reados.conf <<'READOS_EOF'
+# readOS: tidy the list of systems each time the menu starts (see reados-prestart.py).
+# "+" runs it as root, "-" lets the menu start even if it fails.
+[Service]
+ExecStartPre=+-/usr/bin/python3 /usr/local/bin/reados-prestart.py
+READOS_EOF
+systemctl daemon-reload
 sync
 
 exit 0

@@ -81,4 +81,56 @@ systemctl daemon-reload
 systemctl restart darkkeys.service
 systemctl restart ogage.service
 
+# ---- 0.1.2: books. A "books" entry in the list, and a reader for EPUB and plain-text files ----
+# The reader and its typeface are downloaded from the same place as this script, and checked.
+channel=main
+if [ -f /boot/reados-channel ]; then
+  c="$(head -n1 /boot/reados-channel | tr -d '\r\n ')"
+  [[ "$c" =~ ^[A-Za-z0-9._-]+$ ]] && channel="$c"
+fi
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.2"
+D="$(mktemp -d)"
+cat > "$D/sums" <<'READOS_EOF'
+eb8e36bbf4c957e4b562d13ac7f1529e8241c71f0bf6f9b941c15de7855f186c  darkreader.py
+052dbd540b8123fd60974d584bfb2b294bbb655f39eb3cb407dc3c590fd2ce76  darkreader.sh
+53c6817f76828af08d49cb77c9894cb698c929e17ff2c2d81aa34c86e2524c1f  Lora-VariableFont_wght.ttf
+fe24ffb892efdf883f708bfc445ca76f00e1ee1c334479922b36109779792f39  Lora-Italic-VariableFont_wght.ttf
+READOS_EOF
+for f in darkreader.py darkreader.sh Lora-VariableFont_wght.ttf Lora-Italic-VariableFont_wght.ttf; do
+  if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$FILES/$f" -O "$D/$f"
+  else curl -fsSL --retry 1 --max-time 60 "$FILES/$f" -o "$D/$f"; fi
+done
+( cd "$D" && sha256sum -c sums >/dev/null )
+install -m 755 "$D/darkreader.py" "$D/darkreader.sh" /usr/local/bin/
+install -d -m 755 /usr/local/share/darkos-minimal/fonts
+install -m 644 "$D"/Lora-*.ttf /usr/local/share/darkos-minimal/fonts/
+cat > "$D/books_block.py" <<'READOS_EOF'
+# adds the "books" entry to EmulationStation's list of systems, once
+import sys
+p = sys.argv[1]; s = open(p).read()
+if "<name>books</name>" in s:
+    sys.exit(0)
+block = """	<system>
+		<name>books</name>
+		<fullname>Books</fullname>
+		<path>/roms/books/</path>
+		<extension>.epub .EPUB .txt .TXT</extension>
+		<command>/usr/local/bin/darkreader.sh %ROM%</command>
+		<platform>books</platform>
+		<theme>books</theme>
+	</system>
+"""
+i = s.rfind("</systemList>")
+assert i >= 0, "no </systemList>"
+open(p + ".new", "w").write(s[:i] + block + s[i:])
+import os; os.replace(p + ".new", p)
+READOS_EOF
+python3 "$D/books_block.py" /etc/emulationstation/es_systems.cfg
+if [ ! -d /roms/books ]; then
+  mkdir -p /roms/books
+  chown "$(stat -c '%u:%g' /roms)" /roms/books 2>/dev/null || true
+fi
+rm -rf "$D"
+sync
+
 exit 0

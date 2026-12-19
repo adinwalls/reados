@@ -12,7 +12,7 @@ The stock firmware lets systemd sleep the console the moment the power key goes 
 to tell a tap from a hold.  readOS tells systemd to ignore the key (logind.conf.d/50-reados.conf) and this
 program decides instead.  It reads the key straight from the kernel, with nothing but standard Python.
 """
-import fcntl, os, select, signal, struct, subprocess, time
+import fcntl, os, select, signal, struct, subprocess, threading, time, urllib.request
 
 HOLD_SECONDS = 1.2
 KEY_POWER, EV_KEY = 116, 1
@@ -22,7 +22,6 @@ KEY_BACK = 44                                  # KEY_Z, which the menu's keyboar
 KEY_MENU_BTN = 316                             # BTN_MODE, the Menu button
 MENU_TAP_SECONDS = 0.6
 DPAD_UP, DPAD_DOWN = 544, 545
-KEY_ES_MENU = 28                               # KEY_ENTER, which the list menu's keyboard map reads as "open menu"
 KEY_RA_MENU = 59                               # KEY_F1: RetroArch's own key for its menu
 EVENT = struct.Struct("llHHi")                 # struct input_event on a 64-bit kernel: 24 bytes
 LOG = "/storage/.config/reados/power.log"
@@ -137,7 +136,7 @@ class Keyboard:
         try:
             fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
             fcntl.ioctl(fd, 0x40045564, EV_KEY)                 # UI_SET_EVBIT
-            for key in (KEY_BACK, KEY_ES_MENU, KEY_RA_MENU):
+            for key in (KEY_BACK, KEY_RA_MENU):
                 fcntl.ioctl(fd, 0x40045565, key)                # UI_SET_KEYBIT
             setup = struct.pack("HHHH80sI", 0x06, 0x1209, 0x7265, 1, b"readOS keys", 0)
             fcntl.ioctl(fd, 0x405c5503, setup)                  # UI_DEV_SETUP
@@ -197,9 +196,42 @@ def tell_music(sig):
     except (OSError, ValueError):
         return False
 
+OPTIONS = None                              # the readOS options list (reados-options.py), while it is open
+
+def options_open():
+    return OPTIONS is not None and OPTIONS.poll() is None
+
+def show_options():
+    """The options list, over the main list.  The option scripts set up the screen for themselves."""
+    global OPTIONS
+    try:
+        socks = [f for f in os.listdir("/run/0-runtime-dir") if f.startswith("sway-ipc.")]
+        if socks:      # the menu must not be full-screen underneath, or the list is never drawn (see recents)
+            subprocess.run(["swaymsg", "-s", "/run/0-runtime-dir/" + socks[0],
+                            '[app_id="emulationstation"] fullscreen disable'],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+        OPTIONS = subprocess.Popen(["python3", "/storage/.config/reados/reados-options.py"], env=SESSION,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except Exception as ex:
+        log("options: %r" % ex)
+
+def close_options():
+    """Close the options list and whatever it opened."""
+    global OPTIONS
+    try:
+        os.killpg(OPTIONS.pid, signal.SIGTERM)
+        OPTIONS.wait(timeout=3)
+    except (OSError, subprocess.SubprocessError) as ex:
+        log("options: closing: %r" % ex)
+    OPTIONS = None
+
 def home_tap(keyboard):
     if recents_open():
         return                                 # the recents screen reads Home itself, to close
+    if options_open():
+        log("home: closed options")
+        close_options()
+        return
     if tell_music(signal.SIGTERM):
         log("home: stopped the music")
         return
@@ -221,16 +253,63 @@ def menu_tap(keyboard):
         return
     if pids("retroarch"):
         keyboard.press(KEY_RA_MENU)
-    elif not pids("runemu.sh"):
-        keyboard.press(KEY_ES_MENU)
+    elif options_open():
+        log("menu: closed options")
+        close_options()
+    elif on_main_list():                       # the stock settings menu is switched off: readOS has its own options
+        log("menu: options")
+        show_options()
 
-DIMMEST = 2     # per cent; one step below the firmware's own lowest step of 5 (backlight value 5 of 255, not 12)
+FLOOR = 15      # per cent.  This screen's backlight has a floor: every setting below 16% gives the same light
+                # (the firmware's table maps backlight values 1-40 of 255 to one level), so the steps stop here
+                # and no press is wasted.  The firmware's own steps of 5 would go on down to 5.
+
+DIM_STEPS = [100, 70, 48, 32]       # per cent of the picture's own brightness, used once the backlight is at its floor
+DIM_FILE = "/storage/.config/reados/dim.level"
+DIM_PID = "/tmp/reados-dim.pid"
+
+def dim_step():
+    try:
+        level = int(open(DIM_FILE).read().strip())
+    except (OSError, ValueError):
+        return 0
+    return min(range(len(DIM_STEPS)), key=lambda i: abs(DIM_STEPS[i] - level))
+
+def set_dim(step):
+    """Hand the new level to reados-dim.py.  False if it is not running: then the screen cannot be dimmed."""
+    try:
+        pid = int(open(DIM_PID).read())
+        with open(DIM_FILE + ".new", "w") as f:
+            f.write("%d\n" % DIM_STEPS[step])
+        os.replace(DIM_FILE + ".new", DIM_FILE)
+        os.kill(pid, signal.SIGUSR1)
+        return True
+    except (OSError, ValueError) as err:
+        log("dim: %s" % err)
+        return False
+
+def backlight_setting():
+    try:
+        for line in open("/storage/.config/system/configs/system.cfg", errors="replace"):
+            if line.startswith("display.brightness="):
+                return int(line.split("=", 1)[1])
+    except (OSError, ValueError):
+        pass
+    return 50
 
 def brightness(direction):
-    """The firmware's own steps of 5, plus one dimmer step at the bottom."""
-    step = {"down": 'if [ "$now" -le 5 ]; then brightness set %d; else brightness down; fi' % DIMMEST,
-            "up":   'if [ "$now" -lt 5 ]; then brightness set 5; else brightness up; fi'}[direction]
-    subprocess.Popen(["/bin/sh", "-c", ". /etc/profile; now=$(get_setting display.brightness); now=${now:-50}; " + step],
+    """The firmware's own steps of 5 down to the backlight's floor; below that, steps that darken the picture."""
+    step, now = dim_step(), backlight_setting()
+    if direction == "down" and now <= FLOOR:
+        if step < len(DIM_STEPS) - 1:
+            set_dim(step + 1)
+        return
+    if direction == "up" and step > 0:
+        if set_dim(step - 1):
+            return
+    shell = {"down": 'if [ "$now" -le 20 ]; then brightness set %d; else brightness down; fi' % FLOOR,
+             "up":   'if [ "$now" -lt %d ]; then brightness set 20; else brightness up; fi' % FLOOR}[direction]
+    subprocess.Popen(["/bin/sh", "-c", ". /etc/profile; now=$(get_setting display.brightness); now=${now:-50}; " + shell],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 def splash(line1, line2=""):
@@ -251,11 +330,65 @@ def splash(line1, line2=""):
         log("splash: %r" % ex)
         return False
 
+RESUME = "/storage/.config/reados/resume"       # the game that was running when the handheld was switched off
+RECENT = "/storage/.config/reados/recent.tsv"   # written by runemu.sh: time, system, file
+
+def note_resume():
+    """Remember the running game, so the next power-on goes straight back into it."""
+    try:
+        rom = open(RECENT, encoding="utf-8", errors="replace").read().splitlines()[-1].split("\t")[2]
+        with open(RESUME + ".new", "w", encoding="utf-8") as f:
+            f.write(rom + "\n"); f.flush(); os.fsync(f.fileno())
+        os.replace(RESUME + ".new", RESUME)
+        log("resume noted: %s" % os.path.basename(rom))
+    except (OSError, IndexError) as err:
+        log("resume not noted: %s" % err)
+
+def resume_last():
+    """At power-on: if a game was running at switch-off, start it again once the menu is up.
+    The note is removed first, so a game that will not start cannot trap the handheld in a loop."""
+    try:
+        rom = open(RESUME, encoding="utf-8").read().strip()
+        os.unlink(RESUME)
+    except OSError:
+        return
+    if not rom:
+        return
+    for _ in range(90):                        # the menu answers on this port once its lists are loaded
+        try:
+            urllib.request.urlopen("http://localhost:1234/caps", timeout=2).read()
+            break
+        except urllib.error.HTTPError:
+            break                              # any answer at all means it is listening
+        except Exception:
+            time.sleep(1)
+    else:
+        log("resume: the menu never came up")
+        return
+    time.sleep(2.5)
+    for _ in range(30):                        # the SD card is mounted a little after this program starts
+        if os.path.exists(rom):
+            break
+        time.sleep(1)
+    else:
+        log("resume: game not found: %s" % rom)
+        return
+    if pids("retroarch") or pids("runemu.sh"):
+        log("resume: skipped, something is already running")
+        return                                 # something was started by hand meanwhile
+    try:
+        req = urllib.request.Request("http://localhost:1234/launch", data=rom.encode("utf-8"), method="POST")
+        urllib.request.urlopen(req, timeout=5).read()
+        log("resume: back into %s" % os.path.basename(rom))
+    except Exception as err:
+        log("resume failed: %s" % err)
+
 def switch_off(fds):
     log("hold: switching off")
     game = bool(pids("retroarch"))
     if game:
         take_picture()                         # before the card covers the game
+        note_resume()
     if not splash("saving and" if game else "powering down", "powering down" if game else ""):
         backlight(False)                       # no card: a dark screen says "you can let go now"
     close_game(picture=False)
@@ -275,6 +408,7 @@ def main():
     if not devs:
         time.sleep(5)
         raise SystemExit(1)                    # systemd starts it again
+    threading.Thread(target=resume_last, daemon=True).start()
     fds = [os.open(d, os.O_RDONLY | os.O_NONBLOCK) for d in devs]
     pad_fds = [os.open(d, os.O_RDONLY | os.O_NONBLOCK) for d in pads]
     keyboard = Keyboard()

@@ -20,7 +20,7 @@ MOCK = bool(os.environ.get("DARKWIFI_MOCK"))
 CONF = "/home/ark/.config/.darkwifi.conf"
 SHARE = os.environ.get("DARKWIFI_SHARE", "/usr/local/share/darkos-minimal")
 THEMES = os.environ.get("DARKWIFI_THEMES", "/etc/emulationstation/themes")
-ES_SETTINGS = "/home/ark/.emulationstation/es_settings.cfg"
+ES_SETTINGS = "/storage/.config/emulationstation/es_settings.cfg"      # GKD
 
 PALETTES = {  # bg, fg, mute, selection band, hairline   (same values as tools/build_theme.py)
     "Paper":    ("ECE9E1", "111111", "6E6E6E", "DEDAD0", "C5C1B7"),
@@ -49,8 +49,8 @@ def load_conf():
 
 def theme_name():
     try:
-        m = re.search(r'name="ThemeSet" value="([^"]*)"', open(ES_SETTINGS).read())
-        if m and m.group(1) in PALETTES:
+        m = re.search(r'name="ThemeSet" value="(?:readOS-)?([^"]*)"', open(ES_SETTINGS).read())
+        if m and m.group(1) in PALETTES:           # GKD: its themes are called readOS-Paper, readOS-Ink, ...
             return m.group(1)
     except Exception:
         pass
@@ -229,6 +229,12 @@ class Screen:
             w, h = map(int, size.split("x")); flags = 0
         else:
             w, h, flags = 640, 480, 0x1001               # FULLSCREEN_DESKTOP
+            # GKD: a window of exactly the screen's size instead, which the compositor floats over the menu.
+            # A full-screen one makes the menu's window change size as it comes and goes, and on closing
+            # its last picture was seen stretched for a moment.
+            box = (c_int * 4)()
+            if os.environ.get("DARKWIFI_FLOAT") != "0" and s.SDL_GetDisplayBounds(0, box) == 0 and box[2] > 0 and box[3] > 0:
+                w, h, flags = box[2], box[3], 0
         self.win = s.SDL_CreateWindow(b"wi-fi", 0x2FFF0000, 0x2FFF0000, w, h, flags)
         if not self.win:
             raise RuntimeError("SDL_CreateWindow: " + (s.SDL_GetError() or b"").decode())
@@ -244,6 +250,42 @@ class Screen:
             self.target = s.SDL_CreateTexture(self.ren, 0x16362004, 2, self.w, self.h)   # ARGB8888, TARGET
         self.pal = {k: tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) for k, v in zip(("bg", "fg", "mute", "sel", "line"), pal)}
         self.fonts, self.cache = {}, {}
+        if not size and not flags:                       # the floating window: no frame, in the screen's corner
+            try:
+                import glob
+                socks = glob.glob(os.environ.get("XDG_RUNTIME_DIR", "/run/0-runtime-dir") + "/sway-ipc.*.sock")
+                ev = (ctypes.c_uint8 * 64)()
+                for _ in range(8 if socks else 0):       # the compositor knows the window once a picture is shown
+                    while s.SDL_PollEvent(ev):
+                        pass
+                    s.SDL_SetRenderDrawColor(self.ren, *self.pal["bg"], 255)
+                    s.SDL_RenderClear(self.ren)
+                    s.SDL_RenderPresent(self.ren)
+                    time.sleep(0.03)
+                    if subprocess.run(["swaymsg", "-s", socks[0],
+                                       "[pid=%d] border none, move absolute position 0 0" % os.getpid()],
+                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2).returncode == 0:
+                        break
+            except (OSError, subprocess.SubprocessError):
+                pass
+        try:        # stopped from outside (Menu or Home closes the options list): still leave by close()
+            import signal
+            signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))
+        except ValueError:
+            pass
+        if flags and not os.environ.get("DARKWIFI_NOWAIT"):   # GKD: wait for the window to be made full screen,
+            ev = (ctypes.c_uint8 * 64)()                 # or the first screen is drawn small in a corner
+            end = time.monotonic() + 1.5
+            while (self.w, self.h) == (640, 480) and time.monotonic() < end:
+                while s.SDL_PollEvent(ev):
+                    pass
+                s.SDL_SetRenderDrawColor(self.ren, *self.pal["bg"], 255)
+                s.SDL_RenderClear(self.ren)
+                s.SDL_RenderPresent(self.ren)
+                time.sleep(0.03)
+                s.SDL_GetRendererOutputSize(self.ren, byref(cw), byref(ch))
+                if cw.value and ch.value:
+                    self.w, self.h = cw.value, ch.value
 
     def font(self, face, frac):
         px = max(8, int(self.h * frac))
@@ -312,6 +354,15 @@ class Screen:
         self.sdl.SDL_FreeSurface(surf)
 
     def close(self):
+        # Closing takes the window out of full screen while it still shows, and its last picture is seen
+        # stretched for a moment.  So the last picture is made a blank one, in the menu's own background.
+        try:
+            for _ in range(3):
+                self.begin(); self.end()
+                self.sdl.SDL_PumpEvents()
+                time.sleep(0.03)
+        except Exception:
+            pass
         self.sdl.SDL_Quit()
 
 
@@ -320,6 +371,8 @@ FONT_FILES = {}
 
 def find_fonts(theme):
     a = os.path.join(THEMES, theme, "assets")
+    if not os.path.isdir(a):                       # every readOS theme has the same letters
+        a = os.path.join(THEMES, "Paper", "assets")
     FONT_FILES.update(regular=os.path.join(a, "FolioLowercase-Regular.ttf"), bold=os.path.join(a, "FolioLowercase-Bold.ttf"),
                       italic=os.path.join(a, "FolioLowercase-Italic.ttf"),
                       keys=os.path.join(SHARE, "fonts", "Lora-SemiBold.ttf"))     # real capitals, for passwords
@@ -501,6 +554,7 @@ class App:
                     Net.set_on(not self.on); self.sel = 0; self.refresh()
                 else:
                     self.join(n)
+                    if getattr(self, "done", False): return
 
     def join(self, n):
         ssid, sig, secured, in_use = n
@@ -510,7 +564,7 @@ class App:
             self.message("connecting", ssid)
             ok, msg = Net.connect(ssid, saved=True)
             if ok:
-                self.wait_any("connected", ssid); self.refresh(); return
+                self.message("connected", ssid); time.sleep(1.5); self.done = True; return
             if not secured:
                 self.wait_any(msg, ssid); return
         pw = None
@@ -521,7 +575,7 @@ class App:
             self.message("connecting", ssid)
             ok, msg = Net.connect(ssid, pw if secured else None)
             if ok:
-                self.wait_any("connected", ssid); self.refresh(); return
+                self.message("connected", ssid); time.sleep(1.5); self.done = True; return
             if self.wait_any(msg, "a try again   b cancel") != "a" or not secured:
                 self.refresh(scan=False) if False else None
                 return

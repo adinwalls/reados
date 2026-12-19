@@ -1,7 +1,9 @@
 [Unit]
 Description=readOS recents screen (waits hidden; Home on the main list shows it)
+# No Requires=sway: at power-on sway fails a few times before it comes up, and a Requires would
+# cancel this service for good on the first failure. It simply retries until the screen is there.
 After=sway.service
-Requires=sway.service
+StartLimitIntervalSec=0
 
 [Service]
 Environment=HOME=/storage

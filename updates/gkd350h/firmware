@@ -1,0 +1,3 @@
+# Firmware versions (OS_VERSION in /etc/os-release) that readOS has been tested on, one per line.
+# A handheld on any other version is told so by the update screen.
+20260613

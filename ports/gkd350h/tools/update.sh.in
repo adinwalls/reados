@@ -16,12 +16,24 @@ cp -r "$D"/x/config/. /storage/.config/
 chmod 755 /storage/.config/reados/*.py /storage/.config/reados/*.sh /storage/.config/reados/options/*.sh /storage/.config/autostart/*
 if [ -d /storage/roms/pico-8 ]; then cp "$D"/x/roms/pico-8/* /storage/roms/pico-8/; fi
 mkdir -p /storage/.config/reados/themes /storage/.config/system.d/multi-user.target.wants
-ln -sfn /storage/.config/emulationstation/themes/readOS-Paper /storage/.config/reados/themes/Paper
-for unit in reados-power reados-recents; do
+for t in Paper Ink Teal Midnight Plum Sage; do
+  ln -sfn "/storage/.config/emulationstation/themes/readOS-$t" "/storage/.config/reados/themes/$t"
+done
+# the handheld's own themes are moved out of the menu's reach (kept, not deleted): readOS has its own six
+mkdir -p /storage/.config/reados/stock-themes
+for d in /storage/.config/emulationstation/themes/*; do
+  n="$(basename "$d")"
+  case "$n" in readOS-*) continue ;; esac
+  if [ -e "$d" ] || [ -L "$d" ]; then
+    if [ -e "/storage/.config/reados/stock-themes/$n" ]; then rm -rf "$d"; else mv "$d" /storage/.config/reados/stock-themes/; fi
+  fi
+done
+for unit in reados-power reados-recents reados-dim; do
   ln -sf "../$unit.service" "/storage/.config/system.d/multi-user.target.wants/$unit.service"
 done
 sync
 systemctl daemon-reload
 systemctl restart reados-recents.service
+systemctl restart reados-dim.service
 systemctl restart reados-power.service
 exit 0

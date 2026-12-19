@@ -40,6 +40,20 @@ def fetch(url, path):
     return r.returncode == 0
 
 
+def firmware_note(base, tmp):
+    """readOS is only known to work on the firmware versions listed in the repository's "firmware" file.
+    Returns a line to show when this handheld runs another one, else ""."""
+    try:
+        have = re.search(r'^OS_VERSION="?([^"\n]+)', open("/etc/os-release").read(), re.M).group(1)
+    except (OSError, AttributeError):
+        return ""
+    if not fetch(base + "/firmware", tmp + "/firmware"):
+        return ""
+    approved = [l.split()[0] for l in open(tmp + "/firmware").read().splitlines() if l.strip() and not l.startswith("#")]
+    log("firmware %s, approved: %s" % (have, " ".join(approved)))
+    return "" if have in approved or not approved else "firmware %s is not tested with readOS" % have
+
+
 def newer(a, b):
     num = lambda v: [int(x) for x in re.findall(r"\d+", v)]
     return num(a) > num(b)
@@ -54,8 +68,9 @@ class Show:
         try:
             sys.path.insert(0, HERE + "/music")
             import darkwifi as ui                      # shared screen code (see music/darkwifi.py)
-            ui.find_fonts("Paper")
-            self.s = ui.Screen(ui.PALETTES["Paper"])
+            theme = ui.theme_name()
+            ui.find_fonts(theme)
+            self.s = ui.Screen(ui.PALETTES[theme])
         except Exception as ex:
             log("no screen: %r" % ex)
 
@@ -102,8 +117,11 @@ def main():
             show.say("update failed", "nothing was changed", 4)
             return 1
         new, want = lines[0], lines[1]
+        note = firmware_note(base, tmp)
         if not newer(new, cur):
             show.say("up to date", "readOS " + cur, 3)
+            if note:
+                show.say("check the firmware", note, 5)
             return 0
         show.say("updating to %s..." % new, "keep the handheld on")
         if not fetch(base + "/update.sh", tmp + "/update.sh"):

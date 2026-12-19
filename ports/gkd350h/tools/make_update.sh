@@ -12,7 +12,7 @@ OUT=../../updates/gkd350h
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/config/emulationstation/themes" "$T/roms/pico-8" "$OUT/files"
 cp -r storage/.config/. "$T/config/"
-cp -r themes/readOS-Paper "$T/config/emulationstation/themes/"
+cp -r themes/readOS-* "$T/config/emulationstation/themes/"
 cp "roms/pico-8/How to set up PICO-8.txt" "$T/roms/pico-8/"
 find "$T" -name __pycache__ -prune -exec rm -rf {} +
 rm -f "$OUT"/files/readOS-gkd350h-*.tar.gz

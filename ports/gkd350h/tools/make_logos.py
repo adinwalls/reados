@@ -10,6 +10,8 @@ import os, re, subprocess, sys, tempfile
 cfg, font, out, colour = sys.argv[1:5]
 W, H, SIZE, BASE = 1280, 187, 127, 132          # logo box 0.8 x 0.13 of 1600x1440; text 0.08 x 1.1 of 1440; baseline
 
+SHORT = {"nes": "NES", "snes": "SNES"}        # full names too long for one line at full size (same list as reados-guard.py)
+
 def run(text, size, width, pixfmt, fontcolour):
     with tempfile.NamedTemporaryFile("w", suffix=".txt", encoding="utf-8", delete=False) as f:
         f.write(text); name = f.name
@@ -35,6 +37,7 @@ for block in re.findall(r"<system>(.*?)</system>", s, re.S):
     theme = re.search(r"<theme>([^<]*)", block)
     label = (full.group(1) if full else name).replace("&amp;", "&").strip() or name
     label = re.sub(r"\s*\(.{25,}\)$", "", label)             # drop a very long bracketed list
+    label = SHORT.get(name, label)
     key = theme.group(1) if theme and theme.group(1) else name
     size = SIZE
     w = text_width(label, size)

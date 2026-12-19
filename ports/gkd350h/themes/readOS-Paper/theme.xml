@@ -71,7 +71,7 @@
       <fontSize>0.03</fontSize>
     </helpsystem>
     <text name="reados_hints" extra="static">
-      <text>a  open   ·   fn  menu</text>
+      <text>a  open   ·   fn  options</text>
       <pos>0.08 0.915</pos><size>0.84 0.06</size><origin>0 0</origin>
       <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath><fontSize>0.042</fontSize>
       <color>6E6E6EFF</color><backgroundColor>00000000</backgroundColor>
@@ -108,7 +108,7 @@
       <fontSize>0.03</fontSize>
     </helpsystem>
     <text name="reados_hints" extra="true">
-      <text>a  play   ·   b  back   ·   y  favs   ·   fn  menu</text>
+      <text>a  play   ·   b  back   ·   y  favs</text>
       <pos>0.08 0.915</pos><size>0.84 0.06</size><origin>0 0</origin>
       <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath><fontSize>0.042</fontSize>
       <color>6E6E6EFF</color><backgroundColor>00000000</backgroundColor>

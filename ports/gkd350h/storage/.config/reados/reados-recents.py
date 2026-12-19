@@ -20,7 +20,23 @@ THEME = "/storage/.config/emulationstation/themes/readOS-Paper/assets"
 PIDFILE = "/tmp/reados-recents.pid"          # this program, waiting
 OPENFILE = "/tmp/reados-recents.open"        # exists while the screen is showing
 DEAF_SECONDS = 0.8                           # a second Home press while it appears must not close it again
-BG, FG, MUTE = (0xEC, 0xE9, 0xE1), (0x11, 0x11, 0x11), (0x6E, 0x6E, 0x6E)      # Paper
+PALETTES = {  # bg, fg, mute   (same values as music/darkwifi.py)
+    "Paper": ("ECE9E1", "111111", "6E6E6E"), "Ink": ("0B0B0C", "F5F5F2", "8C8C88"), "Teal": ("0A3A3D", "F6F1DC", "7FB7B1"),
+    "Midnight": ("0E1630", "EEF1FA", "8D97B8"), "Plum": ("2A1230", "FFE9DC", "B792B0"), "Sage": ("E4EADF", "1F2A22", "6B7A6E"),
+}
+
+def palette():
+    """The colours of the theme in use.  Read once at start: changing the theme restarts this program."""
+    name = "Paper"
+    try:
+        m = re.search(r'name="ThemeSet" value="readOS-([^"]*)"', open("/storage/.config/emulationstation/es_settings.cfg").read())
+        if m and m.group(1) in PALETTES:
+            name = m.group(1)
+    except OSError:
+        pass
+    return tuple(tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) for c in PALETTES[name])
+
+BG, FG, MUTE = palette()
 EVENT = struct.Struct("llHHi")
 EV_KEY, BTN_B, BTN_A, BTN_L1, BTN_R1, LEFT, RIGHT, HOME = 1, 304, 305, 310, 311, 546, 547, 704
 
@@ -30,9 +46,25 @@ class Rect(Structure):
 class Color(Structure):
     _fields_ = [("r", c_uint8), ("g", c_uint8), ("b", c_uint8), ("a", c_uint8)]
 
+def system_names():
+    """Short name -> the name the list shows, e.g. gba -> Game Boy Advance.  Empty if the list cannot be read."""
+    names = {}
+    for path in ("/storage/.config/emulationstation/es_systems.cfg", "/etc/emulationstation/es_systems.cfg"):
+        try:
+            text = open(path, encoding="utf-8", errors="replace").read()
+        except OSError:
+            continue
+        for block in re.findall(r"<system>(.*?)</system>", text, re.S):
+            name = re.search(r"<name>(.*?)</name>", block, re.S)
+            full = re.search(r"<fullname>(.*?)</fullname>", block, re.S)
+            if name and full and name.group(1).strip() not in names:
+                names[name.group(1).strip()] = full.group(1).strip().replace("&amp;", "&")
+    return names
+
 def recent_games(limit=5):
     """Newest first, each game once, only games that still exist."""
     games, seen = [], set()
+    names = system_names()
     try:
         lines = open(RECENT, encoding="utf-8", errors="replace").read().splitlines()
     except OSError:
@@ -44,13 +76,15 @@ def recent_games(limit=5):
         seen.add(parts[2])
         stem = os.path.splitext(os.path.basename(parts[2]))[0]
         title = re.sub(r"\s*[\(\[][^\)\]]*[\)\]]", "", stem).strip() or stem
+        title = re.sub(r"^(.*), (The|A|An)$", r"\2 \1", title)        # "Legend of Zelda, The" reads the right way round
         picture = None
         for candidate in (os.path.join(SHOTS, parts[1], stem + ".jpg"),              # readOS's own, off the screen
                           os.path.join(STATES, parts[1], stem + ".state.auto.png")):  # RetroArch's, if it made one
             if os.path.exists(candidate):
                 picture = candidate
                 break
-        games.append({"system": parts[1], "rom": parts[2], "title": title, "picture": picture})
+        games.append({"system": parts[1], "rom": parts[2], "title": title, "picture": picture,
+                      "system_name": names.get(parts[1], parts[1])})
         if len(games) == limit:
             break
     return games
@@ -99,7 +133,13 @@ class Screen:
         s.SDL_ShowWindow.argtypes = [c_void_p]
         s.SDL_HideWindow.argtypes = [c_void_p]
         s.SDL_RaiseWindow.argtypes = [c_void_p]
-        self.win = s.SDL_CreateWindow(b"readOS recents", 0x2FFF0000, 0x2FFF0000, 1600, 1440, 0x1001 | 0x8)   # hidden
+        # A hidden window of exactly the screen's size, which the compositor floats over the menu.  A
+        # full-screen one makes the menu's window change size as it comes and goes, and on closing its
+        # last picture was seen stretched for a moment.
+        box = (c_int * 4)()
+        ww, wh = (box[2], box[3]) if s.SDL_GetDisplayBounds(0, box) == 0 and box[2] > 0 and box[3] > 0 else (1600, 1440)
+        self.win = s.SDL_CreateWindow(b"readOS recents", 0x2FFF0000, 0x2FFF0000, ww, wh, 0x8)   # hidden
+        self.ruled = False
         if not self.win:
             raise RuntimeError("window: " + (s.SDL_GetError() or b"").decode())
         self.ren = s.SDL_CreateRenderer(self.win, -1, 0) or s.SDL_CreateRenderer(self.win, -1, 1)
@@ -132,6 +172,11 @@ class Screen:
             if socks:
                 subprocess.run(["swaymsg", "-s", socks[0], '[app_id="emulationstation"] fullscreen disable'],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+                if not self.ruled:      # once: our window gets no frame and sits in the screen's corner, each time it shows
+                    done = subprocess.run(["swaymsg", "-s", socks[0], 'for_window [title="^readOS recents$"] '
+                                           'border none, move absolute position 0 0'],
+                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+                    self.ruled = done.returncode == 0
         except (OSError, subprocess.SubprocessError):
             pass
         self.sdl.SDL_ShowWindow(self.win)
@@ -202,7 +247,8 @@ class Screen:
                 pass                                            # first frame: words only, at once
             elif not (game["picture"] and self.picture(game["picture"], left, self.h * 0.16, width, self.h * 0.58)):
                 self.text("no picture yet", left, self.h * 0.42, "Italic", 0.048, MUTE)
-            self.text(game["title"], left, self.h * 0.775, "Bold", 0.066, FG, max_w=width)
+            self.text(game["title"], left, self.h * 0.762, "Bold", 0.066, FG, max_w=width)
+            self.text(game.get("system_name") or game["system"], left, self.h * 0.845, "Italic", 0.042, MUTE, max_w=width)
             self.text("a  play   ·   b  back", left, self.h * 0.915, "Italic", 0.042, MUTE)
         s.SDL_RenderPresent(self.ren)
 

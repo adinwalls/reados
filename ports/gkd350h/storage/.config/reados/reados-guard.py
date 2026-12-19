@@ -19,6 +19,7 @@ SYSTEM_CFG = {                       # /storage/.config/system/configs/system.cf
     "key.dpad.events": "0",          # no stock Select + D-pad volume and brightness
     "key.function.a": "READOS_NONE", # no stock shortcuts on Select or Menu + volume buttons
     "key.function.b": "READOS_NONE",
+    "updates.enabled": "0",          # the stock updater asks ROCKNIX's server, which does not know this handheld
     "psx.emulator": "retroarch",     # games run in RetroArch, so Home, saving and the readOS menu work the same
     "psx.core": "swanstation",
     "dreamcast.emulator": "retroarch",
@@ -109,7 +110,14 @@ def es_settings():
     themes = ES + "/themes"
     def reados_theme(name):                          # any readOS theme is fine, a stock one is not
         return name.startswith("readOS-") and os.path.isdir(os.path.join(themes, name))
-    setting("string", "ThemeSet", THEME, reados_theme)
+    try:                                             # the theme picked in options, then theme (reados-theme.py)
+        picked = "readOS-" + open("/storage/.config/reados/theme").read().strip()
+    except OSError:
+        picked = ""
+    if reados_theme(picked):
+        setting("string", "ThemeSet", picked)
+    else:
+        setting("string", "ThemeSet", THEME, reados_theme)
     setting("string", "TransitionStyle", "instant")
     setting("string", "UIMode", "Full", add=False)   # absent means Full
     m = re.search(r'<string name="HiddenSystems" value="([^"]*)" />', new)
@@ -189,8 +197,28 @@ def own_systems():
                 pass
 
 
+SHORT_NAMES = {"nes": "NES", "snes": "SNES"}      # the full names shrink to small print in the main list
+
+
+def short_names():
+    """Systems whose full name is too long for one line of the main list go by their short name."""
+    path = ES + "/es_systems.cfg"
+    try:
+        text = open(path, encoding="utf-8").read()
+    except OSError:
+        return
+    new = text
+    for name, full in SHORT_NAMES.items():
+        m = re.search(r"(<system>\s*<name>%s</name>\s*<fullname>)([^<]*)(</fullname>)" % name, new)
+        if m and m.group(2) != full:
+            new = new[:m.start(2)] + full + new[m.end(2):]
+            fixed.append("systems: %s was called %s" % (name, m.group(2)))
+    if new != text and new.rstrip().endswith("</systemList>"):
+        write(path, new)
+
+
 def main():
-    for step in (es_settings, es_input, launcher, own_systems,
+    for step in (es_settings, es_input, launcher, own_systems, short_names,
                  lambda: key_values("/storage/.config/system/configs/system.cfg", SYSTEM_CFG, "=", False),
                  lambda: key_values("/storage/.config/retroarch/retroarch.cfg", RETROARCH, " = ", True),
                  lambda: key_values(MELONDS_OPT, MELONDS, " = ", True),

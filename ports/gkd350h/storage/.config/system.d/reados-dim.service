@@ -1,0 +1,16 @@
+[Unit]
+Description=readOS picture dimming (brightness steps below the backlight's floor)
+# Like reados-recents: no Requires=sway, it simply retries until the screen is there.
+After=sway.service
+StartLimitIntervalSec=0
+
+[Service]
+Environment=HOME=/storage
+Environment=XDG_RUNTIME_DIR=/run/0-runtime-dir
+Environment=WAYLAND_DISPLAY=wayland-1
+ExecStart=/usr/bin/python3 /storage/.config/reados/reados-dim.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

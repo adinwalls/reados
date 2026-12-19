@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- readOS Ink for the GKD350H Ultra (GKD ATOM). Palette: ink. Fonts derived from Lora (SIL OFL 1.1), see assets/OFL.txt -->
+<theme>
+  <formatVersion>7</formatVersion>
+
+  <view name="menu">
+    <menuText name="menutitle">
+      <fontPath>./assets/FolioLowercase-Bold.ttf</fontPath><fontSize>0.07</fontSize><color>F5F5F2</color>
+    </menuText>
+    <menuText name="menufooter">
+      <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath><fontSize>0.034</fontSize>
+    </menuText>
+    <menuText name="menutext">
+      <fontPath>./assets/FolioLowercase-Regular.ttf</fontPath><fontSize>0.05</fontSize>
+      <color>8C8C88</color><selectedColor>F5F5F2</selectedColor>
+      <selectorColor>1D1D1F</selectorColor><selectorColorEnd>1D1D1F</selectorColorEnd>
+      <separatorColor>3A3A3C</separatorColor>
+    </menuText>
+    <menuTextSmall name="menutextsmall">
+      <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath><fontSize>0.04</fontSize>
+    </menuTextSmall>
+    <menuBackground name="menubg">
+      <path>./assets/frame.png</path>
+      <cornerSize>40 40</cornerSize>
+      <color>0B0B0CFF</color>
+    </menuBackground>
+  </view>
+
+  <view name="system">
+    <image name="staticBackground">
+      <path>./assets/white.png</path>
+      <pos>0 0</pos><size>1 1</size><origin>0 0</origin>
+      <color>0B0B0CFF</color><zIndex>0</zIndex>
+    </image>
+    <!-- a dot the readOS key program looks for, to know the main list is showing (Home then opens recents) -->
+    <image name="reados_marker" extra="static">
+      <path>./assets/white.png</path>
+      <pos>0 0</pos><size>0.0025 0.0028</size><origin>0 0</origin>
+      <color>E9ECE1FF</color><zIndex>90</zIndex>
+    </image>
+    <carousel name="systemcarousel">
+      <type>vertical</type>
+      <pos>0 0.14</pos><size>0.92 0.66</size><origin>0 0</origin>
+      <color>00000000</color>
+      <logoScale>1.0</logoScale>
+      <logoSize>0.8 0.13</logoSize>
+      <logoAlignment>left</logoAlignment>
+      <maxLogoCount>5</maxLogoCount>
+    </carousel>
+    <!-- only systems with a picture here use it ("last played" is drawn as "recent"); the rest fall back to text -->
+    <image name="logo">
+      <path>./logos/${system.theme}.png</path>
+    </image>
+    <text name="logoText">
+      <fontPath>./assets/FolioLowercase-Bold.ttf</fontPath>
+      <fontSize>0.08</fontSize>
+      <color>F5F5F2FF</color>
+      <alignment>left</alignment>
+    </text>
+    <text name="systemInfo">
+      <pos>0.08 0.84</pos><size>0.84 0.06</size>
+      <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath><fontSize>0.036</fontSize>
+      <color>8C8C88FF</color><backgroundColor>00000000</backgroundColor>
+      <alignment>left</alignment>
+    </text>
+    <helpsystem name="help">
+      <pos>0.08 0.94</pos>
+      <textColor>00000000</textColor>
+      <iconColor>00000000</iconColor>
+      <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath>
+      <fontSize>0.03</fontSize>
+    </helpsystem>
+    <text name="reados_hints" extra="static">
+      <text>a  open   ·   fn  options</text>
+      <pos>0.08 0.915</pos><size>0.84 0.06</size><origin>0 0</origin>
+      <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath><fontSize>0.042</fontSize>
+      <color>8C8C88FF</color><backgroundColor>00000000</backgroundColor>
+      <alignment>left</alignment><zIndex>60</zIndex>
+    </text>
+  </view>
+
+  <view name="basic, detailed, grid">
+    <image name="background" extra="true">
+      <path>./assets/white.png</path>
+      <pos>0 0</pos><size>1 1</size><origin>0 0</origin>
+      <color>0B0B0CFF</color>
+      <zIndex>0</zIndex>
+    </image>
+    <text name="md_lbl_rating, md_lbl_releasedate, md_lbl_developer, md_lbl_publisher, md_lbl_genre, md_lbl_players, md_lbl_lastplayed, md_lbl_playcount, md_developer, md_publisher, md_genre, md_players, md_playcount, md_description">
+      <visible>false</visible>
+    </text>
+    <datetime name="md_releasedate, md_lastplayed"><visible>false</visible></datetime>
+    <rating name="md_rating"><visible>false</visible></rating>
+    <image name="md_thumbnail, md_marquee"><visible>false</visible></image>
+    <video name="md_video"><visible>false</visible></video>
+    <text name="logoText">
+      <pos>2 2</pos><size>0.01 0.01</size><color>00000000</color><visible>false</visible>
+    </text>
+    <image name="logo"><pos>2 2</pos><visible>false</visible></image>
+  </view>
+
+  <view name="basic, detailed, grid">
+    <helpsystem name="help">
+      <pos>0.08 0.94</pos>
+      <textColor>00000000</textColor>
+      <iconColor>00000000</iconColor>
+      <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath>
+      <fontSize>0.03</fontSize>
+    </helpsystem>
+    <text name="reados_hints" extra="true">
+      <text>a  play   ·   b  back   ·   y  favs</text>
+      <pos>0.08 0.915</pos><size>0.84 0.06</size><origin>0 0</origin>
+      <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath><fontSize>0.042</fontSize>
+      <color>8C8C88FF</color><backgroundColor>00000000</backgroundColor>
+      <alignment>left</alignment><zIndex>60</zIndex>
+    </text>
+  </view>
+
+
+  <view name="basic, detailed">
+    <image name="md_image">
+      <pos>2 2</pos><size>0.001 0.001</size><color>00000000</color><visible>false</visible>
+    </image>
+    <text name="md_name"><pos>2 2</pos><color>00000000</color><visible>false</visible></text>
+    <text name="system_name" extra="true">
+      <text>${system.fullName}</text>
+      <pos>0.08 0.07</pos><size>0.84 0.08</size><origin>0 0</origin>
+      <alignment>left</alignment>
+      <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath><fontSize>0.048</fontSize>
+      <color>8C8C88FF</color><zIndex>3</zIndex>
+    </text>
+    <textlist name="gamelist">
+      <pos>0.08 0.18</pos><size>0.84 0.7</size><origin>0 0</origin>
+      <alignment>left</alignment><horizontalMargin>0</horizontalMargin>
+      <fontPath>./assets/FolioLowercase-Bold.ttf</fontPath><fontSize>0.066</fontSize><lineSpacing>1.5</lineSpacing>
+      <primaryColor>8C8C88FF</primaryColor><secondaryColor>8C8C88FF</secondaryColor>
+      <selectedColor>F5F5F2FF</selectedColor>
+      <selectorColor>00000000</selectorColor><selectorColorEnd>00000000</selectorColorEnd>
+      <zIndex>3</zIndex>
+    </textlist>
+  </view>
+
+  <!-- battery and Wi-Fi indicators at the top of the screen, in the same colour as the menu text -->
+  <view name="screen">
+    <batteryIndicator name="batteryIndicator">
+      <color>F5F5F2FF</color>
+    </batteryIndicator>
+  </view>
+
+</theme>

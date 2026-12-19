@@ -8,6 +8,10 @@ f="$CONF/darkresume.cmd"
 if [ -f "$f" ]; then
   mapfile -t a < "$f"
   rm -f "$f"          # one shot: a game that fails to start cannot loop
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do    # the games' card may not be ready yet: up to 10 seconds
+    [ -e "${a[2]}" ] && break
+    sleep 0.5
+  done
   if [ -x "/usr/local/bin/${a[0]}" ] && [ -e "${a[1]}" ] && [ -e "${a[2]}" ]; then
     "/usr/local/bin/${a[0]}" -L "${a[1]}" "${a[2]}"
     printf "\033c" > /dev/tty1

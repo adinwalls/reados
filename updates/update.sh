@@ -396,6 +396,55 @@ for t in /etc/emulationstation/themes/*/theme.xml; do
   [ -f "$t" ] || continue
   grep -q "y  favs" "$t" || sed -i 's|a  play   ·   b  back   ·   fn  menu|a  play   ·   b  back   ·   y  favs   ·   fn  menu|' "$t"
 done
+
+# ---- 0.1.2 also: wi-fi closes by itself once connected; resume waits for the game's file ----
+# Wi-fi: after "connected" the screen went back to its list, and it took a few presses of B to leave.
+# Resume: the game's file was looked for once, before the menu starts; if the card was not ready yet
+# the console went to the menu instead of back into the game.
+cat > /tmp/reados-a10-patch.py <<'READOS_EOF'
+# exact-text edits: wi-fi closes by itself once connected; resume waits for the game's file.
+# Usage: patch.py darkwifi.py darkboot.sh.  A file that is already edited, or not as expected, is left alone.
+import os, sys
+def patch(p, mark, edits):
+    s = open(p, encoding="utf-8").read()
+    if mark in s:
+        return
+    for old, new, n in edits:
+        if s.count(old) != n:
+            print("readOS: %s is not as expected, left as it was" % p)
+            return
+        s = s.replace(old, new)
+    mode = os.stat(p).st_mode & 0o777
+    open(p + ".new", "w", encoding="utf-8").write(s)
+    os.chmod(p + ".new", mode); os.replace(p + ".new", p)
+patch(sys.argv[1], "self.done = True", [
+('''                self.wait_any("connected", ssid); self.refresh(); return
+''', '''                self.message("connected", ssid); time.sleep(1.5); self.done = True; return    # run() then closes
+''', 2),
+('''                else:
+                    self.join(n)
+''', '''                else:
+                    self.join(n)
+                    if getattr(self, "done", False): return     # connected: nothing more to do here
+''', 1),
+])
+patch(sys.argv[2], "may not be ready yet", [
+('''  if [ -x "/usr/local/bin/${a[0]}" ] && [ -e "${a[1]}" ] && [ -e "${a[2]}" ]; then
+''', '''  for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do    # the games' card may not be ready yet: up to 10 seconds
+    [ -e "${a[2]}" ] && break
+    sleep 0.5
+  done
+  if [ -x "/usr/local/bin/${a[0]}" ] && [ -e "${a[1]}" ] && [ -e "${a[2]}" ]; then
+''', 1),
+])
+READOS_EOF
+cp -p /usr/local/bin/darkwifi.py /tmp/reados-darkwifi-check.py
+cp -p /usr/local/bin/darkboot.sh /tmp/reados-darkboot-check.sh
+python3 /tmp/reados-a10-patch.py /tmp/reados-darkwifi-check.py /tmp/reados-darkboot-check.sh      # try on copies first
+python3 -m py_compile /tmp/reados-darkwifi-check.py
+bash -n /tmp/reados-darkboot-check.sh
+python3 /tmp/reados-a10-patch.py /usr/local/bin/darkwifi.py /usr/local/bin/darkboot.sh
+rm -f /tmp/reados-a10-patch.py /tmp/reados-darkwifi-check.py /tmp/reados-darkboot-check.sh
 sync
 
 exit 0

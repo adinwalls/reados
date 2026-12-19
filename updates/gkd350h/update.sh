@@ -1,13 +1,13 @@
 #!/bin/sh
 # readOS update for the GKD350H Ultra. Run by the handheld's updater as root:  update.sh OLD NEW BASE-URL
-# It puts every readOS file for version 0.1.3 in place, whatever older version the handheld has.
+# It puts every readOS file for version 0.1.4 in place, whatever older version the handheld has.
 # It must end with exit 0 only if everything worked. Built by ports/gkd350h/tools/make_update.sh: do not edit by hand.
 set -e
 BASE="$3"
 D="$(mktemp -d)"
 trap 'rm -rf "$D"' EXIT
-curl -fsSL --retry 2 --max-time 300 "$BASE/files/readOS-gkd350h-0.1.3.tar.gz" -o "$D/files.tar.gz"
-echo "c065558d67e9b1f8dabc89ce0f61b5b1ed094db45b1aeb363a5edb3422d942b2  $D/files.tar.gz" | sha256sum -c - >/dev/null
+curl -fsSL --retry 2 --max-time 300 "$BASE/files/readOS-gkd350h-0.1.4.tar.gz" -o "$D/files.tar.gz"
+echo "5875f92b94fe78dcd53ab865989f3a54d0db346cb299421103b4e747fa38c2c7  $D/files.tar.gz" | sha256sum -c - >/dev/null
 mkdir "$D/x"
 tar -xzf "$D/files.tar.gz" -C "$D/x"
 for f in "$D"/x/config/reados/*.py "$D"/x/config/reados/music/*.py; do python3 -m py_compile "$f"; done      # refuse a broken download

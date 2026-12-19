@@ -22,6 +22,9 @@ KEY_BACK = 44                                  # KEY_Z, which the menu's keyboar
 KEY_MENU_BTN = 316                             # BTN_MODE, the Menu button
 MENU_TAP_SECONDS = 0.6
 DPAD_UP, DPAD_DOWN = 544, 545
+KEY_ES_Y, KEY_ES_X = 30, 31                    # KEY_A, KEY_S: the menu's keyboard map reads them as its Y and X
+PAD_Y = 308                                    # BTN_WEST: the Y button.  Y and X (BTN_NORTH) are not mapped in the
+                                               # menu (reados-guard.py), where Y is always search and X a menu of extras
 KEY_RA_MENU = 59                               # KEY_F1: RetroArch's own key for its menu
 EVENT = struct.Struct("llHHi")                 # struct input_event on a 64-bit kernel: 24 bytes
 LOG = "/storage/.config/reados/power.log"
@@ -136,7 +139,7 @@ class Keyboard:
         try:
             fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
             fcntl.ioctl(fd, 0x40045564, EV_KEY)                 # UI_SET_EVBIT
-            for key in (KEY_BACK, KEY_RA_MENU):
+            for key in (KEY_BACK, KEY_RA_MENU, KEY_ES_Y, KEY_ES_X):
                 fcntl.ioctl(fd, 0x40045565, key)                # UI_SET_KEYBIT
             setup = struct.pack("HHHH80sI", 0x06, 0x1209, 0x7265, 1, b"readOS keys", 0)
             fcntl.ioctl(fd, 0x405c5503, setup)                  # UI_DEV_SETUP
@@ -145,22 +148,23 @@ class Keyboard:
         except OSError as err:
             log("no virtual keyboard: %s" % err)
 
-    def press(self, key, times=1):
+    def press(self, key, times=1, hold=0.04):
         if self.fd is None:
             return
         for _ in range(times):
             for value in (1, 0):
                 os.write(self.fd, EVENT.pack(0, 0, EV_KEY, key, value) + EVENT.pack(0, 0, 0, 0, 0))
-                time.sleep(0.04)
+                time.sleep(hold if value else 0.04)
             time.sleep(0.08)
 
 SESSION = dict(os.environ, XDG_RUNTIME_DIR="/run/0-runtime-dir", WAYLAND_DISPLAY="wayland-1",
                SDL_VIDEODRIVER="wayland", HOME="/storage")
 MARKER = (0xE9, 0xEC, 0xE1)                    # the readOS themes paint this dot in the corner of the main list only
+LIST_MARKER = (0xE1, 0xEC, 0xE9)               # and this one in the corner of a game list
 RECENTS_PID = "/tmp/reados-recents.pid"      # the recents program, which waits hidden
 RECENTS_OPEN = "/tmp/reados-recents.open"    # exists while its screen is showing
 
-def on_main_list():
+def on_main_list(marker=MARKER):
     """True when the menu shows its main list with nothing on top: the corner dot is there, undimmed."""
     try:
         out = subprocess.run(["grim", "-g", "0,0 4x4", "-s", "1", "-t", "ppm", "-"], env=SESSION,
@@ -170,7 +174,7 @@ def on_main_list():
             return False
         w = int(parts[1]); px = parts[4]
         r, g, b = px[(w + 1) * 3:(w + 1) * 3 + 3]
-        return all(abs(c - m) <= 1 for c, m in zip((r, g, b), MARKER))
+        return all(abs(c - m) <= 1 for c, m in zip((r, g, b), marker))
     except Exception as err:
         log("screen check failed: %s" % err)
         return False
@@ -245,6 +249,15 @@ def home_tap(keyboard):
     else:
         log("home: back to the main list")
         keyboard.press(KEY_BACK, 6)
+
+def y_press(keyboard):
+    """Y: search on the main list, favourite (the menu's own "hold X") in a game list, nothing anywhere else."""
+    if recents_open() or options_open() or pids("retroarch") or pids("runemu.sh"):
+        return
+    if on_main_list():
+        keyboard.press(KEY_ES_Y)
+    elif on_main_list(LIST_MARKER):
+        keyboard.press(KEY_ES_X, hold=0.7)
 
 def menu_tap(keyboard):
     if recents_open():
@@ -445,6 +458,9 @@ def main():
                     elif value == 1 and menu_at is not None:
                         menu_used = True
                         brightness("up" if code == DPAD_UP else "down")
+                    continue
+                if etype == EV_KEY and fd in pad_fds and code == PAD_Y and value == 1 and now >= ignore_until:
+                    y_press(keyboard)
                     continue
                 if etype == EV_KEY and code == KEY_HOME_BTN and fd in pad_fds:
                     if value == 1:

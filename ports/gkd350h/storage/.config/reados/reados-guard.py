@@ -141,6 +141,9 @@ def es_input():
     new = re.sub(r'\n[ \t]*<input name="[a-z0-9]+" type="button" id="10"[^\n]*', "", new)
     if '<input name="start" type="button" id="9"' in new:          # stock map: Start opens the menu
         new = re.sub(r'\n[ \t]*<input name="start" type="button" id="9"[^\n]*', "", new)
+    # Y and X: the menu has Y as search everywhere and X as a menu of extras.  readOS reads Y itself
+    # (reados-power.py: search on the main list, favourite in a game list) and X does nothing.
+    new = re.sub(r'\n[ \t]*<input name="[xy]" type="button"[^\n]*', "", new)
     if new != block:
         write(path, text[:i] + new + text[j:])
         fixed.append("menu buttons: put back")

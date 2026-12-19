@@ -71,7 +71,7 @@
       <fontSize>0.03</fontSize>
     </helpsystem>
     <text name="reados_hints" extra="static">
-      <text>a  open   ·   fn  options</text>
+      <text>a  open   ·   y  search   ·   fn  options</text>
       <pos>0.08 0.915</pos><size>0.84 0.06</size><origin>0 0</origin>
       <fontPath>./assets/FolioLowercase-Italic.ttf</fontPath><fontSize>0.042</fontSize>
       <color>7FB7B1FF</color><backgroundColor>00000000</backgroundColor>
@@ -85,6 +85,12 @@
       <pos>0 0</pos><size>1 1</size><origin>0 0</origin>
       <color>0A3A3DFF</color>
       <zIndex>0</zIndex>
+    </image>
+    <!-- a dot the readOS key program looks for, to know a game list is showing (Y then adds a favourite) -->
+    <image name="reados_marker" extra="true">
+      <path>./assets/white.png</path>
+      <pos>0 0</pos><size>0.0025 0.0028</size><origin>0 0</origin>
+      <color>E1ECE9FF</color><zIndex>90</zIndex>
     </image>
     <text name="md_lbl_rating, md_lbl_releasedate, md_lbl_developer, md_lbl_publisher, md_lbl_genre, md_lbl_players, md_lbl_lastplayed, md_lbl_playcount, md_developer, md_publisher, md_genre, md_players, md_playcount, md_description">
       <visible>false</visible>

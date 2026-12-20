@@ -1,0 +1,19 @@
+[Unit]
+Description=readOS battery indicator (Wi-Fi, battery and per cent over the menu's own, which stops updating)
+# No Requires=sway: at power-on sway fails a few times before it comes up, and a Requires would
+# cancel this service for good on the first failure. It simply retries until the screen is there.
+After=sway.service
+StartLimitIntervalSec=0
+
+[Service]
+Environment=HOME=/storage
+Environment=XDG_RUNTIME_DIR=/run/0-runtime-dir
+Environment=WAYLAND_DISPLAY=wayland-1
+Environment=SDL_VIDEODRIVER=wayland
+ExecStartPre=/bin/sleep 3
+ExecStart=/usr/bin/python3 /storage/.config/reados/reados-battery.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

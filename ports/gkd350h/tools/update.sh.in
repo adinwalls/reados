@@ -14,6 +14,7 @@ for f in "$D"/x/config/reados/*.py "$D"/x/config/reados/music/*.py; do python3 -
 find "$D/x" -name __pycache__ -prune -exec rm -rf {} +
 cp -r "$D"/x/config/. /storage/.config/
 chmod 755 /storage/.config/reados/*.py /storage/.config/reados/*.sh /storage/.config/reados/options/*.sh /storage/.config/autostart/*
+chmod 755 /storage/.config/emulationstation/scripts/*/reados.sh
 if [ -d /storage/roms/pico-8 ]; then cp "$D"/x/roms/pico-8/* /storage/roms/pico-8/; fi
 mkdir -p /storage/.config/reados/themes /storage/.config/system.d/multi-user.target.wants
 for t in Paper Ink Teal Midnight Plum Sage; do
@@ -28,12 +29,13 @@ for d in /storage/.config/emulationstation/themes/*; do
     if [ -e "/storage/.config/reados/stock-themes/$n" ]; then rm -rf "$d"; else mv "$d" /storage/.config/reados/stock-themes/; fi
   fi
 done
-for unit in reados-power reados-recents reados-dim; do
+for unit in reados-power reados-recents reados-dim reados-battery; do
   ln -sf "../$unit.service" "/storage/.config/system.d/multi-user.target.wants/$unit.service"
 done
 sync
 systemctl daemon-reload
 systemctl restart reados-recents.service
 systemctl restart reados-dim.service
+systemctl restart reados-battery.service
 systemctl restart reados-power.service
 exit 0

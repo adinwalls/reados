@@ -130,6 +130,9 @@ if [ -f "$SYS/Update.sh" ] && ! grep -q "readOS updater" "$SYS/Update.sh"; then 
   mv "$SYS/Update.sh" "$SYS/.hidden/Update.sh"
 fi
 install -m 755 "$O/opt-system/Update.sh" "$SYS/Update.sh"      # readOS's own updater (see updates/ in the repository)
+# "indie games": the owner's own itch.io games for Game Boy, Game Boy Color and Game Boy Advance
+install -m 755 "$O/opt-system/Indie Games.sh" "$SYS/Indie Games.sh"
+install -m 755 "$O/usr/local/bin/darkgames.py" "$ROOT/usr/local/bin/darkgames.py"
 KEEPT="$(grep -vE '^\s*(#|$)' "$O/keep-tools.txt")"
 while IFS= read -r -d '' f; do
   rel="${f#$SYS/}"

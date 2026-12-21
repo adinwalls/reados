@@ -1,5 +1,6 @@
 # Items kept in the Options/Tools menu. Everything else moves to /opt/system/.hidden.
 Wi-Fi.sh
+Indie Games.sh
 Update.sh
 System Info.sh
 Advanced/Restore dArkOS Settings.sh

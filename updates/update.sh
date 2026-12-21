@@ -144,12 +144,12 @@ cannot be switched off by itself. So readOS keeps the systems in alphabetical or
 menu reads, tells the menu not to sort, and removes the maker, hardware and year notes the other
 lists are built from. With nothing to jump by, B does nothing on the main list.
 
-It also keeps the PICO-8 list in shape: a "Splore" entry and a set-up guide (see pico8 below).
+It also keeps the PICO-8 list in shape: a "Splore" entry and a set-up guide, and no sample games (see pico8 below).
 
 Safe to run again and again: a file is rewritten only if something in it has to change.
 Paths can be given for testing: reados-prestart.py <es_systems.cfg> <es_settings.cfg>
 """
-import os, re, sys
+import hashlib, os, re, sys
 
 SYSTEMS = sys.argv[1] if len(sys.argv) > 2 else "/etc/emulationstation/es_systems.cfg"
 SETTINGS = sys.argv[2] if len(sys.argv) > 2 else "/home/ark/.emulationstation/es_settings.cfg"
@@ -203,6 +203,14 @@ def settings():
 
 
 GUIDE = "/usr/local/share/darkos-minimal/pico8-guide.txt"
+SAMPLES_DONE = "/home/ark/.config/.reados-pico8-samples-removed"
+SAMPLES = {
+    "celeste.p8.png": "b8c78f53bc18cd9c8830c794093a3b724d6208de9eae290f0b84403225740188",
+    "cherrybomb-0.p8.png": "e6b223cc8d91fded83605444cf9ef68366e88a987713e5c6bbbf4260163e51e3",
+    "dinkykong-0.p8.png": "3cc4a5e4a55e6ea7b3e5803b2cf6af82518b1b0cb57b91737577c06da2907406",
+    "poom_0-9.p8.png": "60024978027960b2233b452516da292d0a7acf1a18407b0d0a05628c42d03567",
+    "scrap_boy-6.p8.png": "609ccd135cc24aaba5727fea42b57e886d34c2a37ebb023a129a54a10c42d063",
+}
 SPLORE = "pico-8 cartridge // http://www.pico-8.com\nversion 41\n__lua__\n-- readOS: choosing this in the PICO-8 list starts Splore\n"
 
 
@@ -243,6 +251,19 @@ def pico8():
         except OSError:
             pass
         print("pico-8: wrote", name)
+    # The sample games that come with dArkOS go, once: the list is Splore, the guide and the owner's own carts.
+    # A file is removed only if it is exactly the sample (same name and same contents).
+    removed = 0
+    for name, sha in SAMPLES.items():
+        f = os.path.join(carts, name)
+        try:
+            if not os.path.exists(SAMPLES_DONE) and hashlib.sha256(open(f, "rb").read()).hexdigest() == sha:
+                os.unlink(f); removed += 1
+                print("pico-8: removed the sample", name)
+        except OSError:
+            pass
+    if removed:
+        open(SAMPLES_DONE, "w").close()
 
 
 def emulators():
@@ -445,6 +466,26 @@ python3 -m py_compile /tmp/reados-darkwifi-check.py
 bash -n /tmp/reados-darkboot-check.sh
 python3 /tmp/reados-a10-patch.py /usr/local/bin/darkwifi.py /usr/local/bin/darkboot.sh
 rm -f /tmp/reados-a10-patch.py /tmp/reados-darkwifi-check.py /tmp/reados-darkboot-check.sh
+
+# ---- 0.1.3: "indie games" in options: the owner's own itch.io games for Game Boy, Game Boy Color and Advance ----
+# Downloaded from the same place as this script, and checked. (0.1.3 also takes the sample games out of the
+# PICO-8 list: reados-prestart.py, written above, does that the next time the menu starts.)
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.3"
+D="$(mktemp -d)"
+cat > "$D/sums" <<'READOS_EOF'
+5f7bfc604d33379054073da5a1bf7f29aff73262e3ed1cbbbcd8a0fbfbb4688a  darkgames.py
+1e1e6a8b4f4d32c42fbf3067b77c52a361e14b5cae0df7fa36a271b4b0681e1b  Indie Games.sh
+READOS_EOF
+for f in darkgames.py "Indie Games.sh"; do
+  u="$FILES/${f// /%20}"
+  if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$u" -O "$D/$f"
+  else curl -fsSL --retry 1 --max-time 60 "$u" -o "$D/$f"; fi
+done
+( cd "$D" && sha256sum -c sums >/dev/null )
+python3 -m py_compile "$D/darkgames.py"
+install -m 755 "$D/darkgames.py" /usr/local/bin/darkgames.py
+install -m 755 "$D/Indie Games.sh" "/opt/system/Indie Games.sh"
+rm -rf "$D"
 sync
 
 exit 0

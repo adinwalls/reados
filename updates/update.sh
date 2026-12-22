@@ -637,7 +637,7 @@ install -m 755 "$D/darkgames.py" /usr/local/bin/darkgames.py
 rm -rf "$D"
 sync
 
-# ---- 0.1.11: indie games leaves the Wi-Fi as it is (0.1.7 switched its power saving while the screen was open),
+# ---- 0.1.11: indie games leaves the Wi-Fi as it is (0.1.7 switched its power saving while the screen was open;
 # shows the handheld's address on screen, and logs the address, wlan0 and the address in the code ----
 FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.11"
 D="$(mktemp -d)"
@@ -655,7 +655,6 @@ python3 -m py_compile "$D/darkgames.py"
 bash -n "$D/Indie Games.sh"
 install -m 755 "$D/darkgames.py" /usr/local/bin/darkgames.py
 install -m 755 "$D/Indie Games.sh" "/opt/system/Indie Games.sh"
-iw dev wlan0 set power_save on 2>/dev/null || true      # back to how the Wi-Fi normally runs
 rm -rf "$D"
 sync
 

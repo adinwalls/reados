@@ -658,7 +658,7 @@ class Link:
         if self.httpd:
             self.httpd.daemon_threads = True
             threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
-            log("link page: listening on port %d" % self.httpd.server_address[1])
+            log("link page: listening on %s port %d" % self.httpd.server_address[:2])
             threading.Thread(target=tls_context, daemon=True).start()     # the certificate, ready before a phone asks
         else:
             log("link page: could not listen on any port")
@@ -681,7 +681,14 @@ class Link:
                                        timeout=3).stdout.strip().replace("\n", " ")
             except Exception:
                 route = ""
-            log("link page: the handheld is %s on the network (%s)" % (ip, route))
+            try:
+                wlan = subprocess.run(["ip", "-4", "-o", "addr", "show", "wlan0"], capture_output=True, text=True,
+                                      timeout=3).stdout.split()
+                wlan = wlan[wlan.index("inet") + 1] if "inet" in wlan else "none"
+            except Exception:
+                wlan = "unknown"
+            log("link page: the handheld is %s on the network (wlan0 has %s; route: %s)" % (ip, wlan, route))
+            log("link page: the code on screen opens http://%s:%d/..." % (ip, self.httpd.server_address[1]))
         return "http://%s:%d/%s" % (ip, self.httpd.server_address[1], self.token)
 
     def close(self):
@@ -801,6 +808,8 @@ class App(ui.App):
                             else:
                                 c += 1
                     s.text("or type  " + addr, s.w / 2, y0 + side + s.h * 0.012, "italic", 0.036, "mute", "c")
+                    s.text("this handheld: " + addr.split("/")[2].split(":")[0], s.w * 0.92, s.h * 0.07 + s.h * 0.06,
+                           "italic", 0.03, "mute", "r")
                     s.text("phone can't open it? put your key in itchio-key.txt on the boot drive",
                            s.w / 2, y0 + side + s.h * 0.056, "italic", 0.03, "mute", "c", int(s.w * 0.9))
                 self.hints([("b", "back")])

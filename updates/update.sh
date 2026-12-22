@@ -637,4 +637,26 @@ install -m 755 "$D/darkgames.py" /usr/local/bin/darkgames.py
 rm -rf "$D"
 sync
 
+# ---- 0.1.11: indie games leaves the Wi-Fi as it is (0.1.7 switched its power saving while the screen was open),
+# shows the handheld's address on screen, and logs the address, wlan0 and the address in the code ----
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.11"
+D="$(mktemp -d)"
+cat > "$D/sums" <<'READOS_EOF'
+7f8723ecc3c9517a43bb04bbe7dbee38acbdb119698fb6b842a9ffa370f63a3b  darkgames.py
+197a1e23c8e5e153857fad52e93e2c39ea776cc65e6f08ebb9006809d3893010  Indie Games.sh
+READOS_EOF
+for f in darkgames.py "Indie Games.sh"; do
+  u="$FILES/${f// /%20}"
+  if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$u" -O "$D/$f"
+  else curl -fsSL --retry 1 --max-time 60 "$u" -o "$D/$f"; fi
+done
+( cd "$D" && sha256sum -c sums >/dev/null )
+python3 -m py_compile "$D/darkgames.py"
+bash -n "$D/Indie Games.sh"
+install -m 755 "$D/darkgames.py" /usr/local/bin/darkgames.py
+install -m 755 "$D/Indie Games.sh" "/opt/system/Indie Games.sh"
+iw dev wlan0 set power_save on 2>/dev/null || true      # back to how the Wi-Fi normally runs
+rm -rf "$D"
+sync
+
 exit 0

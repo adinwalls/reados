@@ -191,6 +191,8 @@ Your own itch.io games for Game Boy, Game Boy Color and Game Boy Advance, downlo
 
 Games you've bought or claimed are listed. To see a free game, add it to a collection on itch.io first.
 
+If your phone can't open the page, your router may keep Wi-Fi devices apart. Type the address shown under the code into a computer's browser instead, or put your key in a file named `itchio-key.txt` on the BOOT drive and open **indie games** again.
+
 ### Music
 
 Put your songs in the `music` folder on EASYROMS, in folders by album if you like. A **music** entry then appears in the list of systems.

@@ -36,6 +36,19 @@ The exact changes are in [apply.sh](apply.sh) and the [overlay](overlay) folder.
 | Menu program | [EmulationStation](https://github.com/Aloshi/EmulationStation), in the version dArkOS ships | MIT |
 | Everything else in the base system | Debian and the many projects it packages | Each under its own licence |
 
+readOS's own screens also use these parts of dArkOS: [SDL 2](https://www.libsdl.org) and SDL_ttf to draw, [FFmpeg](https://ffmpeg.org) to play music and to make the pictures for recent games, [python-evdev](https://github.com/gvalkov/python-evdev) to read the buttons, and [OpenSSL](https://www.openssl.org) for the secure phone page of indie games. Each is under its own licence.
+
+## On the GKD 350H Ultra
+
+readOS for the GKD 350H Ultra adds files and settings on top of the handheld's own firmware, which is built on [ROCKNIX](https://rocknix.org). It does not change the firmware's programs, and it does not ship a copy of the firmware. ROCKNIX does not endorse readOS. RetroArch, its cores and EmulationStation come with that firmware, as on the A10 mini.
+
+## Services and programs readOS works with
+
+| Part | From | How readOS uses it |
+|---|---|---|
+| Indie games | [itch.io](https://itch.io) | Reads the owner's own itch.io library through itch.io's API, with a key the owner makes. readOS is not made by or connected with itch.io. |
+| PICO-8 | [Lexaloffle Games](https://www.lexaloffle.com/pico-8.php) | Starts the owner's own copy of PICO-8. readOS includes no part of PICO-8. |
+
 ## Whose work is in this repository
 
 | Part | From | Licence |

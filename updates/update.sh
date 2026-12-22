@@ -488,4 +488,37 @@ install -m 755 "$D/Indie Games.sh" "/opt/system/Indie Games.sh"
 rm -rf "$D"
 sync
 
+# ---- 0.1.4: recents. Hold Function on the lists for your last five games, each with a picture of where you left it ----
+# darkkeys.py notes each game started and keeps a picture when a game is left; darkrecents.py is the screen.
+# Downloaded from the same place as this script, and checked.
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.4"
+D="$(mktemp -d)"
+cat > "$D/sums" <<'READOS_EOF'
+2a2a925b2e4988d7b7ed6991087cc13a8cbdd9fa4df0eced1f3761e80d4ced06  darkkeys.py
+72a3a23ebb5a7439b22fd953988f10c2fa1bcca25525e340d6eacb4e1d491a61  darkrecents.py
+274a0f86eb5713642e3f88abc4df77a7b86c1b884299a9772bdd0595d1f6ffc7  darkrecents.sh
+READOS_EOF
+for f in darkkeys.py darkrecents.py darkrecents.sh; do
+  if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$FILES/$f" -O "$D/$f"
+  else curl -fsSL --retry 1 --max-time 60 "$FILES/$f" -o "$D/$f"; fi
+done
+( cd "$D" && sha256sum -c sums >/dev/null )
+python3 -m py_compile "$D/darkkeys.py"
+python3 -m py_compile "$D/darkrecents.py"
+bash -n "$D/darkrecents.sh"
+install -m 755 "$D/darkrecents.py" "$D/darkrecents.sh" /usr/local/bin/
+install -m 755 "$D/darkkeys.py" /usr/local/bin/darkkeys.py.new
+mv /usr/local/bin/darkkeys.py.new /usr/local/bin/darkkeys.py
+for RA in retroarch retroarch32; do        # no notice or flash when darkkeys asks RetroArch for a picture
+  cfg="/home/ark/.config/$RA/retroarch.cfg"
+  [ -f "$cfg" ] || continue
+  for kv in 'notification_show_screenshot "false"' 'notification_show_screenshot_flash "0"'; do
+    k="${kv%% *}"; v="${kv#* }"
+    if grep -qE "^$k = " "$cfg"; then sed -i -E "s|^$k = .*|$k = $v|" "$cfg"; else echo "$k = $v" >> "$cfg"; fi
+  done
+done
+rm -rf "$D"
+sync
+systemctl restart darkkeys.service
+
 exit 0

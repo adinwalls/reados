@@ -112,6 +112,7 @@ sudo umount /mnt/card /mnt/cardboot
 | Short tools list | Tools not in `overlay/keep-tools.txt` move to `/opt/system/.hidden`. Nothing is deleted |
 | Clean game names | `darknames.py` runs at each start, before the menu. It shortens names, recognises badly named files by fingerprint against the No-Intro lists, and hides duplicate copies. Files are not renamed. If it takes longer than 1.5 s, a "tidying your roms…" screen shows |
 | Wi-Fi screen | `darkwifi.py`, started by `/opt/system/Wi-Fi.sh`. If it cannot start, dArkOS's own Wi-Fi tool runs instead |
+| Recents | Hold Function on the lists: `darkkeys.py` runs `darkrecents.sh`, which stops EmulationStation and shows `darkrecents.py`: the last five games, each with a picture. `darkkeys.py` notes every game RetroArch starts in `/home/ark/.config/reados-recent.tsv`, and asks RetroArch for a screenshot (command port 55355) when a game is left by Function hold, Function tap or power hold; it is kept as a BMP in `/home/ark/.config/reados-shots` and the screenshot itself is deleted. A writes the game to `darkresume.cmd` and EmulationStation is started again, so `darkboot.sh` starts the game first, as after power-off |
 | Music | A `music` entry in the menu, played by `darkmusic.py` (ffplay). It appears once `/roms/music` holds songs |
 | Updates | `/opt/system/Update.sh`, described above |
 | One look | Six themes in one lowercase typeface, a matching RetroArch menu, boot logo and splash screens, and no dArkOS loading pictures |

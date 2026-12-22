@@ -8,6 +8,7 @@ Function button (observed only, nothing grabbed):
     tap -> opens the menu of whatever is in front: EmulationStation, RetroArch, PPSSPP, ...
            by sending that program's own menu key from a virtual keyboard
     hold EXIT_SECONDS alone while a game runs -> exit the game back to EmulationStation
+    hold EXIT_SECONDS alone on the lists -> the recents screen (darkrecents.sh): the last five games
     used with other buttons -> untouched, so volume/brightness hotkeys keep working
 
 Everything it does is logged to /boot/darkkeys.log (the small FAT drive, readable from a PC with the
@@ -28,6 +29,8 @@ EXIT_SECONDS = 1.5      # Function hold (alone) that exits the running game
 ES_MENU_AXIS = e.ABS_RX
 FN_COMPANIONS = {312, 313}   # BTN_TL2/BTN_TR2: on the A10 mini V4 the Function button fires these too
 RESUME_FILE = "/home/ark/.config/darkresume.cmd"
+RECENT_FILE = "/home/ark/.config/reados-recent.tsv"   # one line per game started, for the recents screen
+SHOTS = "/home/ark/.config/reados-shots"              # SHOTS/<system folder>/<game>.bmp: where each game was left
 FN_BUTTON = 708         # BTN_TRIGGER_HAPPY5 = ogage's HOTKEY (the Function button). Check /boot/darkkeys.log
 LOG_EVENTS = 300        # how many raw button events to log (0 = none)
 CONF = "/home/ark/.config/.darkkeys.conf"   # optional KEY=VALUE overrides
@@ -227,6 +230,131 @@ def save_resume():
     return False
 
 
+def current_game():
+    """(emulator, core, game file) of the RetroArch game running now, or None."""
+    for name in ("retroarch", "retroarch32"):
+        for pid in pids_of(name):
+            try:
+                args = open(f"/proc/{pid}/cmdline", "rb").read().decode(errors="replace").split("\0")
+                args = [a for a in args if a]
+                return name, args[args.index("-L") + 1], args[-1], pid
+            except Exception:
+                continue
+    return None
+
+
+def note_games(seen):
+    """Add each newly started RetroArch game to RECENT_FILE (keeps the last 100 lines)."""
+    game = current_game()
+    if not game or game[3] in seen:
+        return
+    seen.add(game[3])
+    name, core, rom, _ = game
+    if not rom.startswith("/roms"):
+        return
+    try:
+        try:
+            lines = open(RECENT_FILE, encoding="utf-8", errors="replace").read().splitlines()[-99:]
+        except FileNotFoundError:
+            lines = []
+        lines.append(f"{int(time.time())}\t{name}\t{core}\t{rom}")
+        with open(RECENT_FILE + ".new", "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        os.chmod(RECENT_FILE + ".new", 0o666)
+        os.replace(RECENT_FILE + ".new", RECENT_FILE)
+        log(f"recent: {os.path.basename(rom)}")
+    except Exception as ex:
+        log(f"recent: could not note the game: {ex}")
+
+
+def ra_setting(name, key):
+    try:
+        for line in open(f"/home/ark/.config/{name}/retroarch.cfg", encoding="utf-8", errors="replace"):
+            k, _, v = line.partition("=")
+            if k.strip() == key:
+                return v.strip().strip('"')
+    except OSError:
+        pass
+    return ""
+
+
+def take_picture():
+    """Ask RetroArch for a screenshot of the running game and keep it (as a small BMP) for the recents screen.
+    RetroArch writes the file a frame or two later, so the copying is done in the background."""
+    game = current_game()
+    if not game:
+        return False
+    name, _, rom, _ = game
+    t0 = time.time()
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.sendto(b"SCREENSHOT", ("127.0.0.1", 55355))
+        sock.close()
+    except Exception as ex:
+        log(f"picture: could not ask RetroArch: {ex}")
+        return False
+
+    def keep():
+        folders = []
+        d = ra_setting(name, "screenshot_directory").replace("~", "/home/ark", 1)
+        if d and d != "default":
+            folders.append(d)
+        folders.append(os.path.dirname(rom))
+        stem = os.path.splitext(os.path.basename(rom))[0]
+        found = None
+        for _ in range(30):                           # up to 3 seconds
+            time.sleep(0.1)
+            for folder in folders:
+                for root in [folder] + [os.path.join(folder, x) for x in (os.listdir(folder) if os.path.isdir(folder) else [])]:
+                    try:
+                        for f in os.listdir(root):
+                            p = os.path.join(root, f)
+                            # RetroArch names the picture after the game; a PICO-8 cart (.p8.png) is never one
+                            if (f.startswith(stem) and f.lower().endswith(".png") and not f.lower().endswith(".p8.png")
+                                    and os.path.getmtime(p) >= t0 - 0.5):
+                                found = p
+                    except OSError:
+                        continue
+            if found:
+                break
+        if not found:
+            log("picture: RetroArch made no screenshot")
+            return
+        time.sleep(0.3)                               # let RetroArch finish writing it
+        out_dir = os.path.join(SHOTS, os.path.basename(os.path.dirname(rom)))
+        out = os.path.join(out_dir, os.path.splitext(os.path.basename(rom))[0] + ".bmp")
+        try:
+            os.makedirs(out_dir, exist_ok=True)
+            r = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", found, "-vf", "scale=-2:240",
+                                "-pix_fmt", "bgr24", out + ".new.bmp"], capture_output=True, timeout=20)
+            if r.returncode == 0:
+                os.replace(out + ".new.bmp", out)
+                log(f"picture: kept {out}")
+            else:
+                log(f"picture: ffmpeg failed: {r.stderr.decode(errors='replace')[-200:]}")
+        except Exception as ex:
+            log(f"picture: {ex}")
+        finally:
+            try: os.remove(found)                     # never leave screenshots in the games' folders
+            except OSError: pass
+    threading.Thread(target=keep, daemon=True).start()
+    return True
+
+
+def open_recents():
+    """Function held on the lists: show the recents screen. Not while a game, the music player or a tool runs."""
+    if game_running() or music_pid():
+        return False
+    try:
+        es_pid()
+    except Exception:
+        log("recents: the menu is not running")
+        return False
+    log("Function held: recents")
+    run("systemd-run --no-block --unit=reados-recents-$(date +%s) /usr/local/bin/darkrecents.sh")
+    return True
+
+
 def exit_game(ui):
     """Close the running game and let EmulationStation take over again. Returns False if no game."""
     ra = pids_of("retroarch") + pids_of("retroarch32")
@@ -267,9 +395,11 @@ def quit_when_contentless():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.settimeout(0.3)
     addr = ("127.0.0.1", 55355)
+    seen = set()
     while True:
         time.sleep(0.5)
         try:
+            note_games(seen)
             if not (running("retroarch") or running("retroarch32")):
                 time.sleep(1.0)
                 continue
@@ -370,6 +500,8 @@ def main():
                 if not save_resume():
                     try: os.remove(RESUME_FILE)
                     except FileNotFoundError: pass
+                if take_picture():
+                    time.sleep(0.4)          # a moment for RetroArch to take it before the game closes
                 if exit_game(ui):            # close the game first so RetroArch writes its auto-save
                     for _ in range(40):
                         if not game_running():
@@ -384,8 +516,13 @@ def main():
         if fn_down is not None and not fn_dirty and not fn_fired and time.monotonic() - fn_down >= EXIT_SECONDS:
             fn_fired = True
             if not tell_music(signal.SIGHUP, "Function held: unlock"):
-                log("Function held: exit game")
-                exit_game(ui)
+                if game_running():
+                    log("Function held: exit game")
+                    if take_picture():
+                        time.sleep(0.4)
+                    exit_game(ui)
+                else:
+                    open_recents()
 
         for fd in r:
             dev = fds[fd]
@@ -435,6 +572,8 @@ def main():
                                 except Exception as ex:
                                     log(f"could not open the menu: {ex}")
                             elif key:
+                                if key == e.KEY_F1 and take_picture():
+                                    time.sleep(0.2)     # the picture is of the game, not of its menu
                                 tap_key(ui, key)
                                 log(f"sent {key_name(key)}")
                         fn_down = None

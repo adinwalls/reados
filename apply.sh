@@ -25,6 +25,8 @@ install -m 755 "$O/usr/local/bin/darkwifi.py"  "$ROOT/usr/local/bin/darkwifi.py"
 install -m 755 "$O/usr/local/bin/darknames.py" "$ROOT/usr/local/bin/darknames.py"
 install -m 755 "$O/usr/local/bin/darkmusic.py" "$ROOT/usr/local/bin/darkmusic.py"
 install -m 755 "$O/usr/local/bin/darkmusic.sh" "$ROOT/usr/local/bin/darkmusic.sh"
+install -m 755 "$O/usr/local/bin/darkrecents.py" "$ROOT/usr/local/bin/darkrecents.py"
+install -m 755 "$O/usr/local/bin/darkrecents.sh" "$ROOT/usr/local/bin/darkrecents.sh"
 # "music" entry in the main menu: EmulationStation lists the songs, darkmusic plays the chosen song's folder
 SYSCFG="$ROOT/etc/emulationstation/es_systems.cfg"
 if [ -f "$SYSCFG" ] && ! grep -q '<name>music</name>' "$SYSCFG"; then

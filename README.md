@@ -6,19 +6,33 @@
   <img src="preview/hero.png" alt="The readOS system list and game list" width="820">
 </p>
 
-readOS turns the **A10 mini V4** handheld into something closer to an e-reader than a computer.
+readOS turns a retro handheld into something closer to an e-reader than a computer.
 One typeface. No clutter. Turn it on and you are back in your game.
 
-## Why you'll like it
+It runs on the **A10 mini V4**, ready to download, and, new and still in testing, on the **GKD 350H Ultra**.
+
+## Reasons you'll love readOS
 
 - **Pick up where you left off.** Hold the power button and your game is saved. Turn it on again and you are back in the same spot.
 - **Nothing to configure.** Screen shape and saving are already set for every system.
-- **One button for the menu.** Tap Function anywhere. Hold it to leave a game.
+- **One button for the menu.** Tap it anywhere. Hold it with the D-pad to set the brightness.
+- **No hidden shortcuts.** Start and Select are only the game's own buttons, so nothing quits or saves by accident.
 - **Clean names.** "Super Mario Land (World) (Rev 1)" simply reads "super mario land". Even a badly named file is recognised and shown by its real title.
 - **A Wi-Fi screen that makes sense.** Pick a network, type the password, done.
 - **Updates from the menu.** One item checks for a newer readOS over Wi-Fi and installs it. Your games stay put.
 - **Plays your music too.** Drop songs in the music folder and a music entry appears.
-- **Six colours.** From paper to midnight blue.
+- **Six colours.** From paper to midnight blue, and every readOS screen follows the one you pick.
+- **One quiet typeface.** The same lowercase letters on every screen, from the boot logo to the in-game menu.
+
+On the GKD 350H Ultra there is more:
+
+- **A shelf of books.** Read EPUB and plain-text books, one calm page at a time. Each book opens where you left it.
+- **Your last five games.** Press Home on the main list to see them, each with a picture of exactly where you stopped.
+- **Favourites.** Press Y on a game to keep it close at hand.
+- **Bluetooth, the easy way.** Find, pair and connect a device from a screen just like the Wi-Fi one.
+- **Plug in and copy.** Connect a USB cable and the card shows up on your computer. No card reader needed.
+- **Dim enough for bed.** Brightness goes lower than the backlight alone allows.
+- **More to play.** PlayStation, Dreamcast and Nintendo DS, all with the same menu and automatic saving. On DS, one screen fills the display and R2 swaps them.
 
 ## Six colours
 
@@ -46,7 +60,7 @@ One typeface. No clutter. Turn it on and you are back in your game.
 
 These are the only systems readOS plays. To keep the download small it leaves out the rest, and they can't be added later.
 
-## Get started
+## Get started on the A10 mini
 
 ### What you need
 
@@ -169,9 +183,50 @@ If the list above doesn't solve it, [open an issue](https://github.com/adinwalls
 
 It helps to say which readOS version you have and what you were doing. For button, Wi-Fi or update problems, attach the log files from the small **BOOT** drive on the card; the form says which ones.
 
+## readOS on the GKD 350H Ultra
+
+readOS for the GKD 350H Ultra is new and still being tested. It has no download yet.
+Unlike the A10 mini version, it is not a card you flash: it sits on top of the handheld's own firmware and keeps itself up to date over Wi-Fi. It has been tested on firmware version 20260613.
+
+### The buttons
+
+| Do this | What happens |
+|---|---|
+| Tap **power** | Sleep, and wake again |
+| Hold **power** | Saves your game and turns off. Next time you turn on, you're back in that game |
+| Tap **Menu** | Opens readOS's options on the main list, or the menu in a game |
+| Hold **Menu**, press D-pad up or down | Brightness |
+| Tap **Home** in a game | Saves and goes back to the game list |
+| Tap **Home** on the main list | Your last five games |
+| **Y** | Search on the main list, favourite in a list of games |
+
+### Options
+
+Tap **Menu** on the main list. You'll find **theme**, **wi-fi**, **bluetooth** and **update**.
+
+### Books and music
+
+Put books (`.epub` or `.txt`) in the `books` folder and songs in the `music` folder. A **books** or **music** entry then appears in the list of systems.
+In a book, left and right turn the page, down skips to the next chapter and B closes the book.
+
+### Copying games over USB
+
+Plug the handheld into a computer with a USB cable. Its card appears like a phone does, and you can drop games into their folders.
+
+## Coming next
+
+These are being tested on the A10 mini and are not in a released version yet:
+
+- **Books on the A10 mini**, with the same reader as the GKD 350H Ultra.
+- **Indie games from itch.io.** Link your itch.io account with a QR code and your own Game Boy, Game Boy Color and Game Boy Advance games download straight into their folders.
+- **PICO-8 Splore**, PICO-8's own game browser, with a set-up guide for your copy of PICO-8.
+- **Every game in RetroArch**, PSP included, so the menu and saving work the same everywhere.
+
+Further ideas, not started yet: a pop-up settings menu in games, a frosted-glass look for menus, and browsing itch.io for new games from the handheld.
+
 ---
 
-readOS is built on [dArkOS](https://github.com/christianhaitian/dArkOS), and its typeface is based on Lora (SIL Open Font Licence).
+readOS for the A10 mini is built on [dArkOS](https://github.com/christianhaitian/dArkOS). On the GKD 350H Ultra it adds to the handheld's own ROCKNIX-based firmware. Its typeface is based on Lora (SIL Open Font Licence).
 Game titles are recognised using the No-Intro lists from [libretro-database](https://github.com/libretro/libretro-database) (CC-BY-SA 4.0).
 It contains no games and no console system files.
 

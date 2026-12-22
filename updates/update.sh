@@ -679,4 +679,17 @@ install -m 755 "$D/Indie Games.sh" "/opt/system/Indie Games.sh"
 rm -rf "$D"
 sync
 
+# ---- 0.1.13: indie games' link screen says a computer works too (some routers keep phones on Wi-Fi from
+# reaching other Wi-Fi devices; a computer on a cable can still open the address) ----
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.13"
+D="$(mktemp -d)"
+echo "bf3d747e1464671c049b28e43f720861b6e5fd8cac26870f8b0d8d3a40922f1b  darkgames.py" > "$D/sums"
+if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$FILES/darkgames.py" -O "$D/darkgames.py"
+else curl -fsSL --retry 1 --max-time 60 "$FILES/darkgames.py" -o "$D/darkgames.py"; fi
+( cd "$D" && sha256sum -c sums >/dev/null )
+python3 -m py_compile "$D/darkgames.py"
+install -m 755 "$D/darkgames.py" /usr/local/bin/darkgames.py
+rm -rf "$D"
+sync
+
 exit 0

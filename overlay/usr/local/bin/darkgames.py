@@ -844,7 +844,7 @@ class App(ui.App):
                     s.text("or type  " + addr, s.w / 2, y0 + side + s.h * 0.012, "italic", 0.036, "mute", "c")
                     s.text("this handheld: " + addr.split("/")[2].split(":")[0], s.w * 0.92, s.h * 0.07 + s.h * 0.06,
                            "italic", 0.03, "mute", "r")
-                    s.text("phone can't open it? put your key in itchio-key.txt on the boot drive",
+                    s.text("phone can't open it? use a computer, or itchio-key.txt on the boot drive",
                            s.w / 2, y0 + side + s.h * 0.056, "italic", 0.03, "mute", "c", int(s.w * 0.9))
                 self.hints([("b", "back")])
                 s.end()

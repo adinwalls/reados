@@ -20,16 +20,15 @@ It runs on the **A10 mini V4**, ready to download, and, new and still in testing
 - **Clean names.** "Super Mario Land (World) (Rev 1)" simply reads "super mario land". Even a badly named file is recognised and shown by its real title.
 - **A Wi-Fi screen that makes sense.** Pick a network, type the password, done.
 - **Updates from the menu.** One item checks for a newer readOS over Wi-Fi and installs it. Your games stay put.
-- **Reads books.** Drop EPUB or text files in the books folder and a books entry appears.
+- **A shelf of books.** Read EPUB and plain-text books, one calm page at a time. Each book opens where you left it.
+- **Favourites.** Press Y on a game to keep it close at hand.
 - **Plays your music too.** Drop songs in the music folder and a music entry appears.
 - **Six colours.** From paper to midnight blue, and every readOS screen follows the one you pick.
 - **One quiet typeface.** The same lowercase letters on every screen, from the boot logo to the in-game menu.
 
 On the GKD 350H Ultra there is more:
 
-- **A shelf of books.** Read EPUB and plain-text books, one calm page at a time. Each book opens where you left it.
 - **Your last five games.** Press Home on the main list to see them, each with a picture of exactly where you stopped.
-- **Favourites.** Press Y on a game to keep it close at hand.
 - **Bluetooth, the easy way.** Find, pair and connect a device from a screen just like the Wi-Fi one.
 - **Plug in and copy.** Connect a USB cable and the card shows up on your computer. No card reader needed.
 - **Dim enough for bed.** Brightness goes lower than the backlight alone allows.
@@ -125,6 +124,7 @@ A system appears in the list once its folder holds a game.
 | ColecoVision | `coleco` | | PICO-8 | `pico-8/carts` |
 | TIC-80 | `tic80` | | Doom | `doom` |
 | DOS | `dos` | | Music | `music` |
+| Books | `books` | | | |
 
 **Don't forget to add your BIOS files to the `bios` folder in EASYROMS.**
 
@@ -137,6 +137,7 @@ A system appears in the list once its folder holds a game.
 | Tap **Function** | Opens the menu |
 | Hold **Function** during a game | Saves and goes back to the game list |
 | Hold **Function**, press D-pad up or down | Brightness |
+| **Y** on a game | Adds it to your favourites |
 | Volume buttons | Volume |
 
 **Start** and **Select** do nothing in the lists. In a game they are only the game's own Start and Select, with no hidden shortcuts. The line at the bottom of each list shows the buttons you can use.
@@ -229,14 +230,11 @@ Plug the handheld into a computer with a USB cable. Its card appears like a phon
 
 ## Coming next
 
-These are being tested on the A10 mini and are not in a released version yet:
+This is being tested on the A10 mini and is not in a released version yet:
 
-- **Books on the A10 mini**, with the same reader as the GKD 350H Ultra.
 - **Indie games from itch.io.** Link your itch.io account with a QR code and your own Game Boy, Game Boy Color and Game Boy Advance games download straight into their folders.
-- **PICO-8 Splore**, PICO-8's own game browser, with a set-up guide for your copy of PICO-8.
-- **Every game in RetroArch**, PSP included, so the menu and saving work the same everywhere.
 
-Further ideas, not started yet: a pop-up settings menu in games, a frosted-glass look for menus, and browsing itch.io for new games from the handheld.
+Further ideas, not started yet: your last five games on the A10 mini, a pop-up settings menu in games, a frosted-glass look for menus, and browsing itch.io for new games from the handheld.
 
 ---
 

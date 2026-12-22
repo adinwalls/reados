@@ -25,6 +25,8 @@ install -m 755 "$O/usr/local/bin/darkwifi.py"  "$ROOT/usr/local/bin/darkwifi.py"
 install -m 755 "$O/usr/local/bin/darknames.py" "$ROOT/usr/local/bin/darknames.py"
 install -m 755 "$O/usr/local/bin/darkmusic.py" "$ROOT/usr/local/bin/darkmusic.py"
 install -m 755 "$O/usr/local/bin/darkmusic.sh" "$ROOT/usr/local/bin/darkmusic.sh"
+install -m 755 "$O/usr/local/bin/darkrecents.py" "$ROOT/usr/local/bin/darkrecents.py"
+install -m 755 "$O/usr/local/bin/darkrecents.sh" "$ROOT/usr/local/bin/darkrecents.sh"
 # "music" entry in the main menu: EmulationStation lists the songs, darkmusic plays the chosen song's folder
 SYSCFG="$ROOT/etc/emulationstation/es_systems.cfg"
 if [ -f "$SYSCFG" ] && ! grep -q '<name>music</name>' "$SYSCFG"; then
@@ -130,6 +132,9 @@ if [ -f "$SYS/Update.sh" ] && ! grep -q "readOS updater" "$SYS/Update.sh"; then 
   mv "$SYS/Update.sh" "$SYS/.hidden/Update.sh"
 fi
 install -m 755 "$O/opt-system/Update.sh" "$SYS/Update.sh"      # readOS's own updater (see updates/ in the repository)
+# "indie games": the owner's own itch.io games for Game Boy, Game Boy Color and Game Boy Advance
+install -m 755 "$O/opt-system/Indie Games.sh" "$SYS/Indie Games.sh"
+install -m 755 "$O/usr/local/bin/darkgames.py" "$ROOT/usr/local/bin/darkgames.py"
 KEEPT="$(grep -vE '^\s*(#|$)' "$O/keep-tools.txt")"
 while IFS= read -r -d '' f; do
   rel="${f#$SYS/}"
@@ -166,6 +171,7 @@ for RA in retroarch retroarch32; do
   for c in "$cfg" "$cfg.vert"; do
     [ -f "$c" ] || continue
     sed -i -E '/^input_player[0-9]/! s/^(input_[a-z0-9_]+_(btn|axis|mbtn)) = .*/\1 = "nul"/' "$c"
+    python3 "$HERE/tools/ra_shortcuts_off.py" "$c"     # and keep them off: see that file
     setcfg "$c" input_menu_toggle_gamepad_combo 0
     setcfg "$c" input_quit_gamepad_combo 0
   done

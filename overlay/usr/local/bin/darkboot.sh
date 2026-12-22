@@ -17,6 +17,11 @@ if [ -f "$f" ]; then
     printf "\033c" > /dev/tty1
   fi
 fi
+# Back from the recents screen (darkrecents.sh leaves this note): the games have not changed, so no tidying.
+if [ -n "$(find /tmp/reados-quick-start -mmin -1 2>/dev/null)" ]; then
+  rm -f /tmp/reados-quick-start
+  exit 0
+fi
 mkdir -p /roms/music 2>/dev/null      # where songs go; the "music" entry appears once it holds some
 # Tidy the game names shown in the lists (EmulationStation is not running yet, so this is safe).
 # Usually this takes a moment. When new games make it slow, say so instead of leaving the screen blank.

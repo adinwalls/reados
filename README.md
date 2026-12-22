@@ -18,6 +18,7 @@ One typeface. No clutter. Turn it on and you are back in your game.
 - **A Wi-Fi screen that makes sense.** Pick a network, type the password, done.
 - **Updates from the menu.** One item checks for a newer readOS over Wi-Fi and installs it. Your games stay put.
 - **Reads books.** Drop EPUB or text files in the books folder and a books entry appears.
+- **Your itch.io indie games.** Link your itch.io account by scanning a code with your phone, and download the Game Boy, Game Boy Color and Game Boy Advance games you own straight to the handheld.
 - **Plays your music too.** Drop songs in the music folder and a music entry appears.
 - **Six colours.** From paper to midnight blue.
 

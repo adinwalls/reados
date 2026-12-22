@@ -42,7 +42,7 @@ The exact changes are in [apply.sh](apply.sh) and the [overlay](overlay) folder.
 |---|---|---|
 | Scripts, theme and documentation | readOS contributors | [MIT](LICENSE) |
 | Folio Lowercase typeface (`overlay/theme-assets`) | Made for readOS from [Lora](https://github.com/cyrealtype/Lora-Cyrillic), © 2011 The Lora Project Authors | [SIL Open Font License 1.1](overlay/theme-assets/OFL.txt) |
-| Lora SemiBold (`overlay/usr/local/share/darkos-minimal/fonts`) | [Lora](https://github.com/cyrealtype/Lora-Cyrillic), unchanged | [SIL Open Font License 1.1](overlay/usr/local/share/darkos-minimal/fonts/OFL.txt) |
+| Lora Regular, Italic and SemiBold (`overlay/usr/local/share/darkos-minimal/fonts`) | [Lora](https://github.com/cyrealtype/Lora-Cyrillic), unchanged | [SIL Open Font License 1.1](overlay/usr/local/share/darkos-minimal/fonts/OFL.txt) |
 | Game title lists (`overlay/usr/local/share/darkos-minimal/names`) | No-Intro lists from [libretro-database](https://github.com/libretro/libretro-database), reduced to checksum and title | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
 Thank you to everyone behind these projects.

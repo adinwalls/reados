@@ -81,4 +81,370 @@ systemctl daemon-reload
 systemctl restart darkkeys.service
 systemctl restart ogage.service
 
+# ---- 0.1.2: books. A "books" entry in the list, and a reader for EPUB and plain-text files ----
+# The reader and its typeface are downloaded from the same place as this script, and checked.
+channel=main
+if [ -f /boot/reados-channel ]; then
+  c="$(head -n1 /boot/reados-channel | tr -d '\r\n ')"
+  [[ "$c" =~ ^[A-Za-z0-9._-]+$ ]] && channel="$c"
+fi
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.2"
+D="$(mktemp -d)"
+cat > "$D/sums" <<'READOS_EOF'
+eb8e36bbf4c957e4b562d13ac7f1529e8241c71f0bf6f9b941c15de7855f186c  darkreader.py
+052dbd540b8123fd60974d584bfb2b294bbb655f39eb3cb407dc3c590fd2ce76  darkreader.sh
+53c6817f76828af08d49cb77c9894cb698c929e17ff2c2d81aa34c86e2524c1f  Lora-VariableFont_wght.ttf
+fe24ffb892efdf883f708bfc445ca76f00e1ee1c334479922b36109779792f39  Lora-Italic-VariableFont_wght.ttf
+READOS_EOF
+for f in darkreader.py darkreader.sh Lora-VariableFont_wght.ttf Lora-Italic-VariableFont_wght.ttf; do
+  if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$FILES/$f" -O "$D/$f"
+  else curl -fsSL --retry 1 --max-time 60 "$FILES/$f" -o "$D/$f"; fi
+done
+( cd "$D" && sha256sum -c sums >/dev/null )
+install -m 755 "$D/darkreader.py" "$D/darkreader.sh" /usr/local/bin/
+install -d -m 755 /usr/local/share/darkos-minimal/fonts
+install -m 644 "$D"/Lora-*.ttf /usr/local/share/darkos-minimal/fonts/
+cat > "$D/books_block.py" <<'READOS_EOF'
+# adds the "books" entry to EmulationStation's list of systems, once
+import sys
+p = sys.argv[1]; s = open(p).read()
+if "<name>books</name>" in s:
+    sys.exit(0)
+block = """	<system>
+		<name>books</name>
+		<fullname>Books</fullname>
+		<path>/roms/books/</path>
+		<extension>.epub .EPUB .txt .TXT</extension>
+		<command>/usr/local/bin/darkreader.sh %ROM%</command>
+		<platform>books</platform>
+		<theme>books</theme>
+	</system>
+"""
+i = s.rfind("</systemList>")
+assert i >= 0, "no </systemList>"
+open(p + ".new", "w").write(s[:i] + block + s[i:])
+import os; os.replace(p + ".new", p)
+READOS_EOF
+python3 "$D/books_block.py" /etc/emulationstation/es_systems.cfg
+if [ ! -d /roms/books ]; then
+  mkdir -p /roms/books
+  chown "$(stat -c '%u:%g' /roms)" /roms/books 2>/dev/null || true
+fi
+rm -rf "$D"
+
+# ---- 0.1.2 also: B on the main list no longer opens a "go to letter" list ----
+# A small program now runs before the menu starts; it keeps the systems in order itself (see its notes).
+cat > /usr/local/bin/reados-prestart.py <<'READOS_EOF'
+#!/usr/bin/env python3
+"""readOS: runs just before the list menu (EmulationStation) starts.
+
+Pressing B on the main list opened a "go to letter" list. That list belongs to the menu's own
+alphabetical sorting of systems (and has cousins for sorting by maker, hardware and decade), and it
+cannot be switched off by itself. So readOS keeps the systems in alphabetical order in the file the
+menu reads, tells the menu not to sort, and removes the maker, hardware and year notes the other
+lists are built from. With nothing to jump by, B does nothing on the main list.
+
+It also keeps the PICO-8 list in shape: a "Splore" entry and a set-up guide (see pico8 below).
+
+Safe to run again and again: a file is rewritten only if something in it has to change.
+Paths can be given for testing: reados-prestart.py <es_systems.cfg> <es_settings.cfg>
+"""
+import os, re, sys
+
+SYSTEMS = sys.argv[1] if len(sys.argv) > 2 else "/etc/emulationstation/es_systems.cfg"
+SETTINGS = sys.argv[2] if len(sys.argv) > 2 else "/home/ark/.emulationstation/es_settings.cfg"
+
+
+def write(path, text):
+    st = os.stat(path)
+    with open(path + ".reados-new", "w", encoding="utf-8") as f:
+        f.write(text); f.flush(); os.fsync(f.fileno())
+    os.chmod(path + ".reados-new", st.st_mode & 0o777)
+    try:
+        os.chown(path + ".reados-new", st.st_uid, st.st_gid)
+    except OSError:
+        pass
+    os.replace(path + ".reados-new", path)
+
+
+def systems():
+    text = open(SYSTEMS, encoding="utf-8").read()
+    blocks = list(re.finditer(r"[ \t]*<system>.*?</system>[ \t]*\n?", text, re.S))
+    if not blocks:
+        return
+    head, tail = text[:blocks[0].start()], text[blocks[-1].end():]
+    between = "".join(text[a.end():b.start()] for a, b in zip(blocks, blocks[1:]))
+    if between.strip():                       # something unexpected between systems (a comment): leave the file alone
+        return
+
+    def clean(block):
+        block = re.sub(r"\n[ \t]*<(manufacturer|hardware|release)>[^\n]*", "", block)
+        return block if block.endswith("\n") else block + "\n"
+
+    def name(block):                          # the name shown in the list; the menu sorted by this too
+        m = re.search(r"<fullname>([^<]*)</fullname>", block) or re.search(r"<name>([^<]*)</name>", block)
+        return (m.group(1).strip().lower() if m else ""), block
+    ordered = sorted((clean(b.group(0)) for b in blocks), key=name)
+    new = head + "".join(ordered) + tail
+    if new != text and new.count("<system>") == text.count("<system>") and "</systemList>" in new:
+        write(SYSTEMS, new)
+        print("systems put in order")
+
+
+def settings():
+    text = open(SETTINGS, encoding="utf-8").read()
+    line = '<string name="SortSystems" value="none" />'
+    m = re.search(r'<string name="SortSystems" value="[^"]*" />', text)
+    if m and m.group(0) == line:
+        return
+    new = text.replace(m.group(0), line) if m else text.rstrip("\n") + "\n" + line + "\n"
+    write(SETTINGS, new)
+    print("menu sorting switched off")
+
+
+GUIDE = "/usr/local/share/darkos-minimal/pico8-guide.txt"
+SPLORE = "pico-8 cartridge // http://www.pico-8.com\nversion 41\n__lua__\n-- readOS: choosing this in the PICO-8 list starts Splore\n"
+
+
+def pico8():
+    """The PICO-8 list: a "Splore" entry and a set-up guide, both opened through reados-pico8.sh."""
+    text = open(SYSTEMS, encoding="utf-8").read()
+    m = re.search(r"<system>(?:(?!</system>).)*?<name>pico-8</name>.*?</system>", text, re.S)
+    if not m:
+        return
+    block = new = m.group(0)
+    new = new.replace("/usr/local/bin/pico8.sh %EMULATOR%", "/usr/local/bin/reados-pico8.sh %EMULATOR%")
+    ext = re.search(r"<extension>([^<]*)</extension>", new)
+    if ext and ".txt" not in ext.group(1).split():
+        new = new.replace(ext.group(0), "<extension>%s .txt .TXT</extension>" % ext.group(1).strip())
+    if new != block:
+        write(SYSTEMS, text.replace(block, new))
+        print("pico-8 entry updated")
+    path = re.search(r"<path>([^<]*)</path>", new)
+    carts = path.group(1).rstrip("/") if path else ""
+    card = "/" + carts.strip("/").split("/")[0] if carts else ""
+    if not carts or not (os.path.isdir(carts) or os.path.ismount(card)):
+        return                                # the games card is not there: write nothing
+    os.makedirs(carts, exist_ok=True)
+    st = os.stat(carts)
+    wanted = {"Splore.p8": SPLORE}
+    if os.path.isfile(GUIDE):
+        wanted["How to set up PICO-8.txt"] = open(GUIDE, encoding="utf-8").read()
+    for name, body in wanted.items():
+        f = os.path.join(carts, name)
+        try:
+            if open(f, encoding="utf-8").read() == body:
+                continue
+        except (OSError, UnicodeDecodeError):
+            pass
+        open(f, "w", encoding="utf-8").write(body)
+        try:
+            os.chown(f, st.st_uid, st.st_gid)
+        except OSError:
+            pass
+        print("pico-8: wrote", name)
+
+
+def emulators():
+    """Games run in RetroArch only, so that Home, saving and the readOS menu work the same everywhere.
+    Every other choice of emulator (stand-alone programs with their own menus) is taken out of the lists;
+    the first RetroArch choice left is what a system then uses. PICO-8 is the exception: it has no
+    RetroArch-only way to run Splore. A system that would be left with nothing is not touched."""
+    text = open(SYSTEMS, encoding="utf-8").read()
+    changed = []
+
+    def one(m):
+        block = m.group(0)
+        if "<name>pico-8</name>" in block:
+            return block
+        ems = list(re.finditer(r'[ \t]*<emulator name="([^"]*)">.*?</emulator>[ \t]*\n?', block, re.S))
+        drop = [e for e in ems if e.group(1) not in ("retroarch", "retroarch32")]
+        if not drop or len(drop) == len(ems):
+            return block
+        for e in reversed(drop):
+            block = block[:e.start()] + block[e.end():]
+        changed.append(re.search(r"<name>([^<]*)</name>", block).group(1))
+        return block
+    new = re.sub(r"<system>.*?</system>", one, text, flags=re.S)
+    if changed and new.count("<system>") == text.count("<system>"):
+        write(SYSTEMS, new)
+        print("RetroArch only: " + ", ".join(changed))
+
+
+for step in (systems, settings, pico8, emulators):
+    try:
+        step()
+    except Exception as ex:
+        print("reados-prestart: %s: %r" % (step.__name__, ex))
+READOS_EOF
+chmod 755 /usr/local/bin/reados-prestart.py
+python3 -m py_compile /usr/local/bin/reados-prestart.py
+install -d -m 755 /etc/systemd/system/emulationstation.service.d
+cat > /etc/systemd/system/emulationstation.service.d/10-reados.conf <<'READOS_EOF'
+# readOS: tidy the list of systems each time the menu starts (see reados-prestart.py).
+# "+" runs it as root, "-" lets the menu start even if it fails.
+[Service]
+ExecStartPre=+-/usr/bin/python3 /usr/local/bin/reados-prestart.py
+READOS_EOF
+systemctl daemon-reload
+
+# ---- 0.1.2 also: PICO-8 gets a "Splore" entry and a set-up guide ----
+# reados-prestart.py (above) puts both in the PICO-8 list each time the menu starts.
+cat > /usr/local/bin/reados-pico8.sh <<'READOS_EOF'
+#!/bin/bash
+# readOS: what the PICO-8 list starts. Usage: reados-pico8.sh <emulator> <file>
+#   "How to set up PICO-8.txt"  opens in the reader
+#   "Splore"                    starts Splore, PICO-8's own game browser; without the owner's copy of
+#                               PICO-8 on the card it opens the guide instead of an error
+#   anything else               goes to the stock launcher unchanged
+emu="$1"; rom="$2"
+base="$(basename -- "$rom")"; low="${base,,}"
+carts="$(dirname -- "$rom")"; home="$(dirname -- "$carts")"
+guide="$carts/How to set up PICO-8.txt"
+[ -f "$guide" ] || guide=/usr/local/share/darkos-minimal/pico8-guide.txt
+case "$low" in
+  *.txt)
+    exec /usr/local/bin/darkreader.sh "$rom" ;;
+  splore.p8)
+    have=""
+    { [ -f "$home/pico8_64" ] || [ -f "$home/pico8_dyn" ]; } && [ -f "$home/pico8.dat" ] && have=1
+    [ -n "$(find "$home" -maxdepth 1 -iname '*raspi.zip' 2>/dev/null | head -1)" ] && have=1   # the stock launcher unpacks it
+    [ -n "$have" ] || exec /usr/local/bin/darkreader.sh "$guide"
+    case "$emu" in float-scaled|pixel-perfect|full-screen) ;; *) emu=pixel-perfect ;; esac   # the stand-in player has no Splore
+    exec /usr/local/bin/pico8.sh "$emu" "$carts/zzzsplore.p8" ;;    # the name the stock launcher knows Splore by
+esac
+exec /usr/local/bin/pico8.sh "$@"
+READOS_EOF
+chmod 755 /usr/local/bin/reados-pico8.sh
+install -d -m 755 /usr/local/share/darkos-minimal
+cat > /usr/local/share/darkos-minimal/pico8-guide.txt <<'READOS_EOF'
+HOW TO SET UP PICO-8
+
+PICO-8 is a small paid program from Lexaloffle. readOS cannot include it, but once you add your own copy you get Splore: a built-in browser for thousands of free PICO-8 games, played straight from the internet.
+
+There is no licence key to type in. The files you download after buying are your licence.
+
+Until you add it, PICO-8 games you copy to the card still play, in a free stand-in player. Only Splore needs the real thing.
+
+
+WHAT YOU NEED
+
+- A computer
+- An SD card reader
+- Wi-Fi on the handheld (Splore needs it)
+
+
+STEP 1. BUY PICO-8
+
+1. On your computer, go to www.lexaloffle.com
+2. Open the PICO-8 page and buy it.
+3. You get a Lexaloffle account. Stay signed in.
+
+
+STEP 2. DOWNLOAD THE RIGHT VERSION
+
+1. On lexaloffle.com, open your account's Downloads page.
+2. Find PICO-8 and download the RASPBERRY PI version.
+   It is a zip file. Not Windows, not Mac, not Linux.
+3. Unzip it. Inside is a folder with several files.
+
+
+STEP 3. COPY TWO FILES TO THE CARD
+
+1. Switch the handheld off and take out the SD card.
+2. Put the card in your computer.
+3. On the card, open the folder named pico-8.
+   (Inside it is a folder named carts. Do not go into that one.)
+4. From the unzipped folder, copy these two files into pico-8:
+
+      pico8_64
+      pico8.dat
+
+   Keep the names exactly as they are.
+5. Eject the card safely and put it back in the handheld.
+
+
+STEP 4. CONNECT TO WI-FI
+
+Switch the handheld on and connect it to Wi-Fi.
+
+
+STEP 5. OPEN SPLORE
+
+1. Open PICO-8 in the main list.
+2. Open Splore.
+3. Left and right change the category. Pick a game and press A.
+
+Games you open are kept on the card, so favourites also work without Wi-Fi.
+
+
+IF SPLORE DOES NOT START
+
+- If this guide opens when you choose Splore, the two files were not found.
+- Check both files are in the pico-8 folder, not inside carts or another folder.
+- Check the names: pico8_64 and pico8.dat, all lower case.
+- Check you downloaded the Raspberry Pi version.
+
+
+YOUR OWN CARTS
+
+PICO-8 games you have downloaded (files ending in .p8 or .p8.png) go in the carts folder inside pico-8. They appear in the list next to Splore.
+READOS_EOF
+
+# ---- 0.1.2 also: "y favs" in the hints under a list of games ----
+for t in /etc/emulationstation/themes/*/theme.xml; do
+  [ -f "$t" ] || continue
+  grep -q "y  favs" "$t" || sed -i 's|a  play   ·   b  back   ·   fn  menu|a  play   ·   b  back   ·   y  favs   ·   fn  menu|' "$t"
+done
+
+# ---- 0.1.2 also: wi-fi closes by itself once connected; resume waits for the game's file ----
+# Wi-fi: after "connected" the screen went back to its list, and it took a few presses of B to leave.
+# Resume: the game's file was looked for once, before the menu starts; if the card was not ready yet
+# the console went to the menu instead of back into the game.
+cat > /tmp/reados-a10-patch.py <<'READOS_EOF'
+# exact-text edits: wi-fi closes by itself once connected; resume waits for the game's file.
+# Usage: patch.py darkwifi.py darkboot.sh.  A file that is already edited, or not as expected, is left alone.
+import os, sys
+def patch(p, mark, edits):
+    s = open(p, encoding="utf-8").read()
+    if mark in s:
+        return
+    for old, new, n in edits:
+        if s.count(old) != n:
+            print("readOS: %s is not as expected, left as it was" % p)
+            return
+        s = s.replace(old, new)
+    mode = os.stat(p).st_mode & 0o777
+    open(p + ".new", "w", encoding="utf-8").write(s)
+    os.chmod(p + ".new", mode); os.replace(p + ".new", p)
+patch(sys.argv[1], "self.done = True", [
+('''                self.wait_any("connected", ssid); self.refresh(); return
+''', '''                self.message("connected", ssid); time.sleep(1.5); self.done = True; return    # run() then closes
+''', 2),
+('''                else:
+                    self.join(n)
+''', '''                else:
+                    self.join(n)
+                    if getattr(self, "done", False): return     # connected: nothing more to do here
+''', 1),
+])
+patch(sys.argv[2], "may not be ready yet", [
+('''  if [ -x "/usr/local/bin/${a[0]}" ] && [ -e "${a[1]}" ] && [ -e "${a[2]}" ]; then
+''', '''  for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do    # the games' card may not be ready yet: up to 10 seconds
+    [ -e "${a[2]}" ] && break
+    sleep 0.5
+  done
+  if [ -x "/usr/local/bin/${a[0]}" ] && [ -e "${a[1]}" ] && [ -e "${a[2]}" ]; then
+''', 1),
+])
+READOS_EOF
+cp -p /usr/local/bin/darkwifi.py /tmp/reados-darkwifi-check.py
+cp -p /usr/local/bin/darkboot.sh /tmp/reados-darkboot-check.sh
+python3 /tmp/reados-a10-patch.py /tmp/reados-darkwifi-check.py /tmp/reados-darkboot-check.sh      # try on copies first
+python3 -m py_compile /tmp/reados-darkwifi-check.py
+bash -n /tmp/reados-darkboot-check.sh
+python3 /tmp/reados-a10-patch.py /usr/local/bin/darkwifi.py /usr/local/bin/darkboot.sh
+rm -f /tmp/reados-a10-patch.py /tmp/reados-darkwifi-check.py /tmp/reados-darkboot-check.sh
+sync
+
 exit 0

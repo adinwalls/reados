@@ -3,6 +3,7 @@ Description=readOS power key (tap to sleep, hold to save and switch off)
 After=systemd-logind.service
 
 [Service]
+Environment=MALI_WAYLAND_AFBC=0
 ExecStart=/usr/bin/python3 /storage/.config/reados/reados-power.py
 Restart=always
 RestartSec=2

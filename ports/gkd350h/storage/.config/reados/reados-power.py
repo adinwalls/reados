@@ -157,8 +157,10 @@ class Keyboard:
                 time.sleep(hold if value else 0.04)
             time.sleep(0.08)
 
+# MALI_WAYLAND_AFBC=0 is the firmware's own setting (/etc/profile).  A service does not get it, and without
+# it a screen drawn through the graphics chip (the options list, the power-down card) is put up but stays invisible.
 SESSION = dict(os.environ, XDG_RUNTIME_DIR="/run/0-runtime-dir", WAYLAND_DISPLAY="wayland-1",
-               SDL_VIDEODRIVER="wayland", HOME="/storage")
+               SDL_VIDEODRIVER="wayland", HOME="/storage", MALI_WAYLAND_AFBC="0")
 MARKER = (0xE9, 0xEC, 0xE1)                    # the readOS themes paint this dot in the corner of the main list only
 LIST_MARKER = (0xE1, 0xEC, 0xE9)               # and this one in the corner of a game list
 RECENTS_PID = "/tmp/reados-recents.pid"      # the recents program, which waits hidden
@@ -328,8 +330,7 @@ def brightness(direction):
 def splash(line1, line2=""):
     """The power-down card, over whatever is showing. False if it could not be started."""
     try:
-        env = dict(os.environ, HOME="/storage", XDG_RUNTIME_DIR="/run/0-runtime-dir",
-                   WAYLAND_DISPLAY="wayland-1", SDL_VIDEODRIVER="wayland")
+        env = dict(SESSION)
         socks = [f for f in os.listdir("/run/0-runtime-dir") if f.startswith("sway-ipc.")]
         if socks:      # the menu must not be full-screen underneath, or the card is never drawn (see recents)
             subprocess.run(["swaymsg", "-s", "/run/0-runtime-dir/" + socks[0],

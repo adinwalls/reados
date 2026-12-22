@@ -146,7 +146,7 @@ THEME = HEAD + '''
   </view>
 ''' + '''
   <view name="basic, detailed, grid">
-''' + help_line("a  play   ·   b  back   ·   fn  menu") + '''  </view>
+''' + help_line("a  play   ·   b  back   ·   y  favs   ·   fn  menu") + '''  </view>
 
 ''' + GAMES + '''
   <!-- battery and Wi-Fi indicators at the top of the screen, in the same colour as the menu text -->

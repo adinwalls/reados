@@ -6,7 +6,7 @@ import os, re, sys, tarfile
 
 root, systems_file = sys.argv[1:3]
 # folders that are not game systems and that dArkOS or readOS itself uses
-ALWAYS = {"backup", "bgmusic", "bios", "launchimages", "shutdownimages", "themes", "tools", "music"}
+ALWAYS = {"backup", "bgmusic", "bios", "launchimages", "shutdownimages", "themes", "tools", "music", "books"}
 
 shown = {l.strip() for l in open(systems_file) if l.strip() and not l.startswith("#")}
 text = open(os.path.join(root, "etc/emulationstation/es_systems.cfg")).read()
@@ -36,6 +36,6 @@ try: os.chown(src, st.st_uid, st.st_gid)
 except PermissionError: pass
 print(f"   game folders: kept {len(kept)}, removed {len(dropped)}")
 print("   kept: " + " ".join(sorted(kept)))
-missing = sorted(keep - kept - {"music"})
+missing = sorted(keep - kept - {"music", "books"})
 if missing:
     print("   !! expected but not in roms.tar: " + " ".join(missing)); sys.exit(1)

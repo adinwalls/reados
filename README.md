@@ -17,6 +17,7 @@ One typeface. No clutter. Turn it on and you are back in your game.
 - **Clean names.** "Super Mario Land (World) (Rev 1)" simply reads "super mario land". Even a badly named file is recognised and shown by its real title.
 - **A Wi-Fi screen that makes sense.** Pick a network, type the password, done.
 - **Updates from the menu.** One item checks for a newer readOS over Wi-Fi and installs it. Your games stay put.
+- **Reads books.** Drop EPUB or text files in the books folder and a books entry appears.
 - **Plays your music too.** Drop songs in the music folder and a music entry appears.
 - **Six colours.** From paper to midnight blue.
 
@@ -143,6 +144,19 @@ The same screen lets you forget a network or turn Wi-Fi off.
 2. Tap **Function**, choose **options**, then **update**.
 
 readOS checks for a newer version and installs it. Your games and saves stay where they are.
+
+### Books
+
+Put EPUB or plain-text (`.txt`) books in a `books` folder on EASYROMS. A **books** entry then appears in the list of systems. Open a book and it continues where you left it.
+
+| Do this | What happens |
+|---|---|
+| D-pad right, or **A** | Next page |
+| D-pad left | Previous page |
+| D-pad down / up | Next chapter / start of the chapter |
+| **B** | Close the book |
+
+Books with copy protection (DRM) can't be opened, and pictures inside a book aren't shown.
 
 ### Music
 

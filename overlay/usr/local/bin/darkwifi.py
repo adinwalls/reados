@@ -492,6 +492,7 @@ class App:
                     Net.set_on(not self.on); self.sel = 0; self.refresh()
                 else:
                     self.join(n)
+                    if getattr(self, "done", False): return     # connected: nothing more to do here
 
     def join(self, n):
         ssid, sig, secured, in_use = n
@@ -501,7 +502,7 @@ class App:
             self.message("connecting", ssid)
             ok, msg = Net.connect(ssid, saved=True)
             if ok:
-                self.wait_any("connected", ssid); self.refresh(); return
+                self.message("connected", ssid); time.sleep(1.5); self.done = True; return    # run() then closes
             if not secured:
                 self.wait_any(msg, ssid); return
         pw = None
@@ -512,7 +513,7 @@ class App:
             self.message("connecting", ssid)
             ok, msg = Net.connect(ssid, pw if secured else None)
             if ok:
-                self.wait_any("connected", ssid); self.refresh(); return
+                self.message("connected", ssid); time.sleep(1.5); self.done = True; return    # run() then closes
             if self.wait_any(msg, "a try again   b cancel") != "a" or not secured:
                 self.refresh(scan=False) if False else None
                 return

@@ -13,6 +13,7 @@ psx
 arcade
 neogeo
 music
+books
 n64
 segacd
 sega32x

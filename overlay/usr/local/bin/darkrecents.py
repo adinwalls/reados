@@ -73,17 +73,42 @@ def recent_games():
     return games
 
 
+def menu_running():
+    for pid in os.listdir("/proc"):
+        if pid.isdigit():
+            try:
+                if os.path.basename(os.readlink("/proc/%s/exe" % pid)) == "emulationstation":
+                    return True
+            except OSError:
+                pass
+    return False
+
+
+def wait_for_menu_to_close(limit=15.0):
+    """darkrecents.sh starts this program and stops the menu at the same time; the window can only open
+    once the menu has let go of the display."""
+    end = time.monotonic() + limit
+    while menu_running() and time.monotonic() < end:
+        time.sleep(0.05)
+
+
 class Recents:
-    def __init__(self):
+    def __init__(self, after_menu=False):
+        self.games = recent_games()                  # read while the menu is still closing
         ui.load_conf()
         theme = ui.theme_name()
         ui.find_fonts(theme)
+        for g in self.games[:1]:                     # the first picture is the one seen first: read it into memory
+            if g["picture"]:
+                try: open(g["picture"], "rb").read()
+                except OSError: pass
+        if after_menu:
+            wait_for_menu_to_close()
         self.s = ui.Screen(ui.PALETTES[theme])
         self.inp = ui.Input(self.s)
         s = self.s.sdl
         s.SDL_LoadBMP_RW.restype = ctypes.c_void_p
         s.SDL_LoadBMP_RW.argtypes = [ctypes.c_void_p, c_int]
-        self.games = recent_games()
         self.i = 0
         self.pictures = {}
 
@@ -180,7 +205,7 @@ class Recents:
 if __name__ == "__main__":
     app = None
     try:
-        app = Recents()
+        app = Recents(after_menu="--after-menu" in sys.argv)
         code = app.run()
     except Exception:
         import traceback

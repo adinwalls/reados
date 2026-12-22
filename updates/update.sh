@@ -521,4 +521,45 @@ rm -rf "$D"
 sync
 systemctl restart darkkeys.service
 
+# ---- 0.1.5: recents opens sooner; every game gets its picture; fast forward on Function + R2 ----
+# - recents: Function held for 1 s (was 1.5 s); the screen gets ready while the menu closes, and the menu
+#   comes back without tidying the game names again (darkboot.sh)
+# - pictures: the screenshot is whichever new picture RetroArch made, whatever it named it
+# - power-off with recents open: the recents screen closes first (darkoff.sh), so the screen does not flicker
+# - RetroArch's controller shortcuts are switched off for good (ra_shortcuts_off.py): dArkOS's controller files
+#   brought some back, such as Function + Right for fast forward. Fast forward is now Function + R2, by darkkeys.
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.5"
+D="$(mktemp -d)"
+cat > "$D/sums" <<'READOS_EOF'
+63483517ee157abc47654d5bc3b308893a64876e2f05384dd37b7e988e23abb5  darkkeys.py
+8526d94c84297f0b60879756a117f3b455b548858328cc908e13dd72fbc0b985  darkrecents.py
+24991e6dc4c091d1b2c56b2749d4f30f42dbdc71695797d214f3ef307fdce211  darkrecents.sh
+eb802a34537dc71b9178a5387c477e09867548e9bba1b3c75f1d8cfb06adbb4e  darkoff.sh
+fcdfd5c8c855200f96f84be77d4342272048da60f73caa5d09cc01aaea2f10b5  darkboot.sh
+4b3748c6b87330c49f7a6467d89709d0f6f6249c0b08f8015bac0df9aabdb5db  ra_shortcuts_off.py
+READOS_EOF
+for f in darkkeys.py darkrecents.py darkrecents.sh darkoff.sh darkboot.sh ra_shortcuts_off.py; do
+  if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$FILES/$f" -O "$D/$f"
+  else curl -fsSL --retry 1 --max-time 60 "$FILES/$f" -o "$D/$f"; fi
+done
+( cd "$D" && sha256sum -c sums >/dev/null )
+for f in darkkeys.py darkrecents.py ra_shortcuts_off.py; do python3 -m py_compile "$D/$f"; done
+for f in darkrecents.sh darkoff.sh darkboot.sh; do bash -n "$D/$f"; done
+# screenshots that 0.1.4 could not match to their game were left in the games' folders: take them away
+if [ -f /usr/local/bin/darkrecents.py ]; then
+  find /roms -mindepth 2 -maxdepth 2 -type f -newer /usr/local/bin/darkrecents.py \
+       -regextype posix-extended -regex '.*-[0-9]{6}-[0-9]{6}\.png' -delete 2>/dev/null || true
+fi
+for f in darkrecents.py darkrecents.sh darkoff.sh darkboot.sh; do
+  install -m 755 "$D/$f" "/usr/local/bin/$f.new" && mv "/usr/local/bin/$f.new" "/usr/local/bin/$f"
+done
+install -m 755 "$D/darkkeys.py" /usr/local/bin/darkkeys.py.new
+mv /usr/local/bin/darkkeys.py.new /usr/local/bin/darkkeys.py
+for RA in retroarch retroarch32; do
+  python3 "$D/ra_shortcuts_off.py" "/home/ark/.config/$RA/retroarch.cfg" "/home/ark/.config/$RA/retroarch.cfg.vert"
+done
+rm -rf "$D"
+sync
+systemctl restart darkkeys.service
+
 exit 0

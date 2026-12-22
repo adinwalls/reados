@@ -171,6 +171,7 @@ for RA in retroarch retroarch32; do
   for c in "$cfg" "$cfg.vert"; do
     [ -f "$c" ] || continue
     sed -i -E '/^input_player[0-9]/! s/^(input_[a-z0-9_]+_(btn|axis|mbtn)) = .*/\1 = "nul"/' "$c"
+    python3 "$HERE/tools/ra_shortcuts_off.py" "$c"     # and keep them off: see that file
     setcfg "$c" input_menu_toggle_gamepad_combo 0
     setcfg "$c" input_quit_gamepad_combo 0
   done

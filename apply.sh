@@ -46,6 +46,40 @@ if i >= 0:
     open(p, "w").write(s[:i] + block + s[i:])
 PYEOF
 fi
+# before the menu starts: systems kept in order by readOS, so B on the main list opens no "go to" list
+install -m 755 "$O/usr/local/bin/reados-prestart.py" "$ROOT/usr/local/bin/reados-prestart.py"
+install -d -m 755 "$ROOT/etc/systemd/system/emulationstation.service.d"
+install -m 644 "$O/etc/systemd/system/emulationstation.service.d/10-reados.conf" "$ROOT/etc/systemd/system/emulationstation.service.d/"
+# PICO-8: a "Splore" entry and a set-up guide in its list (reados-prestart.py puts them there)
+install -m 755 "$O/usr/local/bin/reados-pico8.sh" "$ROOT/usr/local/bin/reados-pico8.sh"
+install -d -m 755 "$ROOT/usr/local/share/darkos-minimal"
+install -m 644 "$O/usr/local/share/darkos-minimal/pico8-guide.txt" "$ROOT/usr/local/share/darkos-minimal/pico8-guide.txt"
+# "books" entry: EmulationStation lists the books, darkreader shows the chosen one
+install -m 755 "$O/usr/local/bin/darkreader.py" "$ROOT/usr/local/bin/darkreader.py"
+install -m 755 "$O/usr/local/bin/darkreader.sh" "$ROOT/usr/local/bin/darkreader.sh"
+if [ -f "$SYSCFG" ]; then
+  python3 - "$SYSCFG" <<'PYEOF'
+# adds the "books" entry to EmulationStation's list of systems, once
+import sys
+p = sys.argv[1]; s = open(p).read()
+if "<name>books</name>" in s:
+    sys.exit(0)
+block = """	<system>
+		<name>books</name>
+		<fullname>Books</fullname>
+		<path>/roms/books/</path>
+		<extension>.epub .EPUB .txt .TXT</extension>
+		<command>/usr/local/bin/darkreader.sh %ROM%</command>
+		<platform>books</platform>
+		<theme>books</theme>
+	</system>
+"""
+i = s.rfind("</systemList>")
+assert i >= 0, "no </systemList>"
+open(p + ".new", "w").write(s[:i] + block + s[i:])
+import os; os.replace(p + ".new", p)
+PYEOF
+fi
 mkdir -p "$ROOT/usr/local/share/darkos-minimal/fonts"
 install -m 644 "$O"/usr/local/share/darkos-minimal/fonts/* "$ROOT/usr/local/share/darkos-minimal/fonts/"
 if ls "$O"/usr/local/share/darkos-minimal/names/*.tsv >/dev/null 2>&1; then      # No-Intro name lists for the fingerprint lookup

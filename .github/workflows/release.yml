@@ -1,0 +1,90 @@
+# Publishes a GitHub release whenever an update reaches main, so the Releases page always has
+# the same versions the handhelds' own "update" option installs.
+# - VERSION raised (A10 mini): builds a new A10 mini image and creates release v<VERSION>,
+#   with the GKD 350H Ultra files attached too.
+# - Only ports/gkd350h/VERSION raised: the GKD 350H Ultra files on the newest release are replaced.
+name: release
+on:
+  push:
+    branches: [main]
+    paths: [VERSION, ports/gkd350h/VERSION]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Versions
+        id: v
+        run: |
+          A10="$(tr -d '\r\n ' < VERSION)"
+          GKD="$(tr -d '\r\n ' < ports/gkd350h/VERSION)"
+          echo "a10=$A10" >> "$GITHUB_OUTPUT"; echo "gkd=$GKD" >> "$GITHUB_OUTPUT"
+          if gh release view "v$A10" >/dev/null 2>&1; then echo "exists=1" >> "$GITHUB_OUTPUT"; else echo "exists=0" >> "$GITHUB_OUTPUT"; fi
+          PREV="$(gh release list --limit 1 --json tagName --jq '.[0].tagName // ""')"
+          echo "prev=$PREV" >> "$GITHUB_OUTPUT"
+          test -f "updates/gkd350h/files/readOS-gkd350h-$GKD.tar.gz" || { echo "GKD files for $GKD are missing: run ports/gkd350h/tools/make_update.sh"; exit 1; }
+          grep -qx "$GKD" <(head -n 1 updates/gkd350h/latest) || { echo "updates/gkd350h/latest is not at $GKD"; exit 1; }
+          grep -qx "$A10" <(head -n 1 updates/latest) || { echo "updates/latest is not at $A10: run tools/update_latest.sh"; exit 1; }
+      - name: GKD 350H Ultra files
+        run: |
+          mkdir -p out
+          cp "updates/gkd350h/files/readOS-gkd350h-${{ steps.v.outputs.gkd }}.tar.gz" out/
+          cp ports/gkd350h/tools/install.sh out/readOS-gkd350h-install.sh
+          ( cd out && sha256sum readOS-gkd350h-*.tar.gz > "readOS-gkd350h-${{ steps.v.outputs.gkd }}.tar.gz.sha256" )
+      - name: Build the A10 mini image
+        if: steps.v.outputs.exists == '0'
+        run: |
+          sudo mkdir -p /mnt/base && sudo chown "$USER" /mnt/base
+          gh release download "${{ steps.v.outputs.prev }}" --pattern '*-A10MINIv4.img.xz' --dir /mnt/base
+          OLD="$(ls /mnt/base/*.img.xz | head -n 1)"
+          sudo mkdir -p /mnt/dist && sudo ln -sfn /mnt/dist dist
+          sudo tools/rebuild_from_release.sh "$OLD"
+          rm -f "$OLD"
+          cp dist/readOS-*-A10MINIv4.img.xz dist/readOS-*-A10MINIv4.img.xz.sha256 out/
+      - name: Notes
+        if: steps.v.outputs.exists == '0'
+        run: |
+          RANGE="${{ steps.v.outputs.prev }}..HEAD"
+          [ -n "${{ steps.v.outputs.prev }}" ] || RANGE=HEAD
+          # one line per update commit: "0.1.x: ...", "0.1.x (test): ...", "A10 mini 0.1.x: ..." or "GKD350H 0.1.x: ..."
+          git log --reverse --no-merges --format='%s' "$RANGE" \
+            | grep -E '^((GKD350H|A10 mini) )?[0-9]+\.[0-9]+\.[0-9]+( \(test\))?:' \
+            | sed -E 's/ \(test\):/:/; s/^GKD350H /GKD 350H Ultra /; s/^([0-9])/A10 mini \1/; s/^/- /' | awk '!seen[$0]++' > changes.txt || true
+          [ -s changes.txt ] || echo "- Small fixes." > changes.txt
+          python3 - "${{ steps.v.outputs.a10 }}" "${{ steps.v.outputs.gkd }}" <<'PYEOF'
+          import sys
+          a10, gkd = sys.argv[1:3]
+          t = open(".github/release-template.md").read()
+          t = t.replace("{A10}", a10).replace("{GKD}", gkd).replace("{CHANGES}", open("changes.txt").read().strip())
+          open("notes.md", "w").write(t)
+          PYEOF
+      - name: Publish a new release
+        if: steps.v.outputs.exists == '0'
+        run: |
+          gh release create "v${{ steps.v.outputs.a10 }}" out/* --target "$GITHUB_SHA" \
+            --title "readOS ${{ steps.v.outputs.a10 }} (A10 mini) and ${{ steps.v.outputs.gkd }} (GKD 350H Ultra)" \
+            --notes-file notes.md --latest
+      - name: Replace the GKD 350H Ultra files on the newest release
+        if: steps.v.outputs.exists == '1'
+        run: |
+          TAG="v${{ steps.v.outputs.a10 }}"
+          for a in $(gh release view "$TAG" --json assets --jq '.assets[].name' | grep '^readOS-gkd350h-'); do
+            gh release delete-asset "$TAG" "$a" --yes
+          done
+          gh release upload "$TAG" out/* --clobber
+          GKD="${{ steps.v.outputs.gkd }}"
+          gh release view "$TAG" --json body --jq .body \
+            | sed -E "s/[0-9]+\.[0-9]+\.[0-9]+, still in testing/$GKD, still in testing/; s/readOS-gkd350h-[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz/readOS-gkd350h-$GKD.tar.gz/" > notes.md
+          gh release edit "$TAG" --notes-file notes.md \
+            --title "readOS ${{ steps.v.outputs.a10 }} (A10 mini) and $GKD (GKD 350H Ultra)"

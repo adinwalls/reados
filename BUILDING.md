@@ -47,7 +47,7 @@ Flash the file from `dist` to a card with balenaEtcher and start the console wit
 
 Releases are published by the `release` workflow (`.github/workflows/release.yml`) whenever an update reaches `main`:
 
-- **`VERSION` raised (A10 mini):** it builds `readOS-<version>-A10MINIv4.img.xz` and creates release `v<version>`, with the GKD 350H Ultra files attached as well. Notes come from `.github/release-template.md`, with one line for each update commit since the last release.
+- **`VERSION` raised (A10 mini):** it builds `readOS-<version>-A10MINIv4.img.xz` and creates release `v<version>`, with the GKD 350H Ultra files attached as well. Notes come from `.github/release-notes/v<version>.md` when it exists, and otherwise from `.github/release-template.md` with one line for each update commit since the last release.
 - **Only `ports/gkd350h/VERSION` raised:** the GKD 350H Ultra files on the newest release are replaced.
 
 The workflow builds the A10 mini image from the previous release's image with `tools/rebuild_from_release.sh`, which runs `apply.sh` and the release trims over it, so it needs no dArkOS download. To build from dArkOS by hand instead, use `build.sh` as above and attach the files to the release yourself.

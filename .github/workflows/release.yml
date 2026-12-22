@@ -3,11 +3,13 @@
 # - VERSION raised (A10 mini): builds a new A10 mini image and creates release v<VERSION>,
 #   with the GKD 350H Ultra files attached too.
 # - Only ports/gkd350h/VERSION raised: the GKD 350H Ultra files on the newest release are replaced.
+# - .github/release-notes/v<VERSION>.md, if it exists, is used as the notes instead of the template.
+# - A change to this file runs it too, so merging it publishes the current versions.
 name: release
 on:
   push:
     branches: [main]
-    paths: [VERSION, ports/gkd350h/VERSION]
+    paths: [VERSION, ports/gkd350h/VERSION, .github/workflows/release.yml]
   workflow_dispatch:
 permissions:
   contents: write
@@ -69,6 +71,8 @@ jobs:
           t = t.replace("{A10}", a10).replace("{GKD}", gkd).replace("{CHANGES}", open("changes.txt").read().strip())
           open("notes.md", "w").write(t)
           PYEOF
+          # hand-written notes for this version win over the template, when there are some
+          if [ -f ".github/release-notes/v${{ steps.v.outputs.a10 }}.md" ]; then cp ".github/release-notes/v${{ steps.v.outputs.a10 }}.md" notes.md; fi
       - name: Publish a new release
         if: steps.v.outputs.exists == '0'
         run: |

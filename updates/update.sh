@@ -562,4 +562,18 @@ rm -rf "$D"
 sync
 systemctl restart darkkeys.service
 
+# ---- 0.1.6: fast forward on Function + R2 is on with one press and off with the next, no holding ----
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.6"
+D="$(mktemp -d)"
+echo "21f4db2cc1d74376fbbd723f0dda104ecacf1489fe74bc54008ddbcbf346b873  darkkeys.py" > "$D/sums"
+if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$FILES/darkkeys.py" -O "$D/darkkeys.py"
+else curl -fsSL --retry 1 --max-time 60 "$FILES/darkkeys.py" -o "$D/darkkeys.py"; fi
+( cd "$D" && sha256sum -c sums >/dev/null )
+python3 -m py_compile "$D/darkkeys.py"
+install -m 755 "$D/darkkeys.py" /usr/local/bin/darkkeys.py.new
+mv /usr/local/bin/darkkeys.py.new /usr/local/bin/darkkeys.py
+rm -rf "$D"
+sync
+systemctl restart darkkeys.service
+
 exit 0

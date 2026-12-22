@@ -9,7 +9,8 @@ Function button (observed only, nothing grabbed):
            by sending that program's own menu key from a virtual keyboard
     hold EXIT_SECONDS alone while a game runs -> exit the game back to EmulationStation
     hold RECENTS_SECONDS alone on the lists -> the recents screen (darkrecents.sh): the last five games
-    held with R2 in a RetroArch game -> fast forward on or off (RetroArch's own shortcuts are all off)
+    held with R2 in a RetroArch game -> fast forward on with one press, off with the next (no holding;
+                                        RetroArch's own shortcuts are all off)
     used with other buttons -> untouched, so volume/brightness hotkeys keep working
 
 Everything it does is logged to /boot/darkkeys.log (the small FAT drive, readable from a PC with the
@@ -401,19 +402,46 @@ def r2_code(pad):
         return e.BTN_TR2
 
 
+FF_ON = threading.Event()        # set while fast forward is on (Function + R2 switches it)
+
+
+def fast_forward_loop():
+    """Keeps fast forward on while FF_ON is set: RetroArch's command port only has fast forward as a
+    toggle that some builds treat as a hold, and as a hold that lasts one frame per message. So readOS keeps
+    it on itself, by sending the hold message about a hundred times a second, and simply stops to turn it
+    off. It switches off by itself when the game closes."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    while True:
+        FF_ON.wait()
+        checked = 0.0
+        while FF_ON.is_set():
+            now = time.monotonic()
+            if now - checked > 1.0:
+                checked = now
+                if not (running("retroarch") or running("retroarch32")):
+                    FF_ON.clear()
+                    log("fast forward: off (the game closed)")
+                    break
+            try:
+                sock.sendto(b"FAST_FORWARD_HOLD", ("127.0.0.1", 55355))
+            except Exception as ex:
+                log(f"fast forward: {ex}")
+                FF_ON.clear()
+                break
+            time.sleep(0.008)
+
+
 def fast_forward():
-    """Fast forward on or off in the running RetroArch game, through its command port."""
+    """Function + R2 in a RetroArch game: fast forward on with one press, off with the next."""
     if not (running("retroarch") or running("retroarch32")):
         return False
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        sock.sendto(b"FAST_FORWARD", ("127.0.0.1", 55355))
-        sock.close()
-        log("Function + R2: fast forward on/off")
-        return True
-    except Exception as ex:
-        log(f"fast forward: {ex}")
-        return False
+    if FF_ON.is_set():
+        FF_ON.clear()
+        log("Function + R2: fast forward off")
+    else:
+        FF_ON.set()
+        log("Function + R2: fast forward on")
+    return True
 
 
 def open_recents():
@@ -555,6 +583,7 @@ def main():
     pad = next((d for d in devs if FN_BUTTON in d.capabilities().get(e.EV_KEY, [])), None)
     ff_code = r2_code(pad) if pad else e.BTN_TR2
     threading.Thread(target=quit_when_contentless, daemon=True).start()
+    threading.Thread(target=fast_forward_loop, daemon=True).start()
     fds = {d.fd: d for d in devs}
     power_down = None; power_fired = False
     fn_down = None; fn_dirty = False; fn_fired = False; fn_in_game = True

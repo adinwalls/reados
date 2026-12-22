@@ -9,8 +9,10 @@ p="$(grep -A8 '<name>gb</name>' /etc/emulationstation/es_systems.cfg 2>/dev/null
 p="$(dirname "${p%/}" 2>/dev/null)"
 case "$p" in /roms*) ;; *) p=/roms ;; esac
 export GAMES_ROMS="$p" GAMES_STATE=/home/ark/.config/reados-games
-# new games are found when the menu starts again
-export GAMES_DONE='sudo systemd-run --no-block systemctl restart emulationstation'
+# New games are found when the menu starts again. darkgames.py leaves a note when a game arrived, and this
+# script restarts the menu after it, however it ended (B, or Function held, which closes it without warning).
+export GAMES_DONE=''
+rm -f "$GAMES_STATE/arrived"
 # A key in itchio-key.txt on the BOOT drive links the account without the phone page; it is moved off the
 # BOOT drive at once (anyone can read that drive) and kept with the handheld's own copy, readable by it only.
 if [ -f /boot/itchio-key.txt ]; then
@@ -27,3 +29,9 @@ fi
 sudo cp /tmp/darkgames.log /boot/darkgames.log 2>/dev/null
 sudo cp "$GAMES_STATE/games.log" /boot/darkgames-detail.log 2>/dev/null     # what the link page saw (no key in it)
 printf "\033c" > /dev/tty1
+if [ -f "$GAMES_STATE/arrived" ]; then
+  rm -f "$GAMES_STATE/arrived"
+  echo "new games: restarting the menu so they show" >> /tmp/darkgames.log
+  sudo cp /tmp/darkgames.log /boot/darkgames.log 2>/dev/null
+  sudo systemd-run --no-block systemctl restart emulationstation
+fi

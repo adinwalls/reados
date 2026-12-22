@@ -9,7 +9,7 @@
 readOS turns a retro handheld into something closer to an e-reader than a computer.
 One typeface. No clutter. Turn it on and you are back in your game.
 
-It runs on the **A10 mini V4**, ready to download, and, new and still in testing, on the **GKD 350H Ultra**.
+It runs on the **A10 mini V4** and, new and still in testing, on the **GKD 350H Ultra**. Both are on the [releases page](https://github.com/adinwalls/reados/releases/latest).
 
 ## Reasons you'll love readOS
 
@@ -220,8 +220,20 @@ It helps to say which readOS version you have and what you were doing. For butto
 
 ## readOS on the GKD 350H Ultra
 
-readOS for the GKD 350H Ultra is new and still being tested. It has no download yet.
+readOS for the GKD 350H Ultra is new and still being tested.
 Unlike the A10 mini version, it is not a card you flash: it sits on top of the handheld's own firmware and keeps itself up to date over Wi-Fi. It has been tested on firmware version 20260613.
+
+### Install
+
+1. Connect the handheld to Wi-Fi and turn on SSH in its network settings.
+2. From a computer on the same network, sign in to the handheld over SSH as `root`.
+3. Run this one line. It downloads the newest readOS for the GKD 350H Ultra, checks it, installs it and restarts the menu:
+
+```
+curl -fsSL https://github.com/adinwalls/reados/releases/latest/download/readOS-gkd350h-install.sh | sh
+```
+
+After that, updates come from **Menu**, **options**, **update**.
 
 ### The buttons
 

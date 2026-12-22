@@ -69,13 +69,13 @@ These are the only systems readOS plays. To keep the download small it leaves ou
 
 ### What you need
 
-- An A10 mini V4. readOS does not work on other handhelds, or on earlier A10 mini models.
+- An A10 mini V4. This card does not work on other handhelds or on earlier A10 mini models. For the GKD 350H Ultra, see [readOS on the GKD 350H Ultra](#reados-on-the-gkd-350h-ultra).
 - A microSD card, 16 GB or larger. **Everything on it will be erased.**
 - A card reader and a computer (Windows, Mac or Linux).
 
 ### 1. Download readOS
 
-Open the [Releases page](https://github.com/adinwalls/reados/releases) and download the newest file ending in `.img.xz`.
+Open the [newest release](https://github.com/adinwalls/reados/releases/latest) and download the file ending in `-A10MINIv4.img.xz`.
 It is about 1.8 GB. You don't need to unzip it.
 
 ### 2. Put it on the card
@@ -225,6 +225,8 @@ Unlike the A10 mini version, it is not a card you flash: it sits on top of the h
 
 ### Install
 
+There's no card to flash for the GKD 350H Ultra yet. readOS installs over Wi-Fi from a computer instead:
+
 1. Connect the handheld to Wi-Fi and turn on SSH in its network settings.
 2. From a computer on the same network, sign in to the handheld over SSH as `root`.
 3. Run this one line. It downloads the newest readOS for the GKD 350H Ultra, checks it, installs it and restarts the menu:
@@ -262,7 +264,7 @@ Plug the handheld into a computer with a USB cable. Its card appears like a phon
 
 ## Coming next
 
-Ideas, not started yet: a pop-up settings menu in games, a frosted-glass look for menus, and browsing itch.io for new games from the handheld.
+Ideas, not started yet: a card image for the GKD 350H Ultra, a pop-up settings menu in games, a frosted-glass look for menus, and browsing itch.io for new games from the handheld.
 
 ---
 

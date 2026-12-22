@@ -692,4 +692,25 @@ install -m 755 "$D/darkgames.py" /usr/local/bin/darkgames.py
 rm -rf "$D"
 sync
 
+# ---- 0.1.14: indie games: downloaded games show in the lists however the screen is left. The menu only looks
+# for new games as it starts; it was restarted only when indie games was left with B, not when Function was held ----
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.14"
+D="$(mktemp -d)"
+cat > "$D/sums" <<'READOS_EOF'
+0c68d88bea0eec7b907e1c4f795e4f2070fe369fdba3d008031e698df039720e  darkgames.py
+5e4d97900e2b71a29a1c85c204dd7c40c499b43bd6513693b1ff939ded894ad6  Indie Games.sh
+READOS_EOF
+for f in darkgames.py "Indie Games.sh"; do
+  u="$FILES/${f// /%20}"
+  if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$u" -O "$D/$f"
+  else curl -fsSL --retry 1 --max-time 60 "$u" -o "$D/$f"; fi
+done
+( cd "$D" && sha256sum -c sums >/dev/null )
+python3 -m py_compile "$D/darkgames.py"
+bash -n "$D/Indie Games.sh"
+install -m 755 "$D/darkgames.py" /usr/local/bin/darkgames.py
+install -m 755 "$D/Indie Games.sh" "/opt/system/Indie Games.sh"
+rm -rf "$D"
+sync
+
 exit 0

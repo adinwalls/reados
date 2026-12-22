@@ -1008,6 +1008,10 @@ class App(ui.App):
             if self.poll() in ("b", "quit"): d.cancel = True
         if d.state == "ok":
             self.arrived = True
+            try:                                     # for the launcher: the lists need reloading, however this ends
+                open(os.path.join(STATE, "arrived"), "w").close()
+            except OSError:
+                pass
             self.tell("added to %s" % system, "find it in the %s list." % system)
         elif d.state == "full":
             self.tell("not enough room on the card", "free some space, then try again.", 3.5)

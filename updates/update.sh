@@ -624,4 +624,17 @@ install -m 755 "$D/darkgames.py" /usr/local/bin/darkgames.py
 rm -rf "$D"
 sync
 
+# ---- 0.1.10: indie games: the code on screen follows the handheld's address if it changes (a new address
+# from the router while the screen is open), and the log notes which network the handheld uses ----
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.10"
+D="$(mktemp -d)"
+echo "78820413c9016b5af7ab5dd10842735b69148ccd642eec8318f04af52c48f570  darkgames.py" > "$D/sums"
+if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$FILES/darkgames.py" -O "$D/darkgames.py"
+else curl -fsSL --retry 1 --max-time 60 "$FILES/darkgames.py" -o "$D/darkgames.py"; fi
+( cd "$D" && sha256sum -c sums >/dev/null )
+python3 -m py_compile "$D/darkgames.py"
+install -m 755 "$D/darkgames.py" /usr/local/bin/darkgames.py
+rm -rf "$D"
+sync
+
 exit 0

@@ -676,7 +676,12 @@ class Link:
         if ip.startswith("127."): return ""
         if ip != self.logged:
             self.logged = ip
-            log("link page: the handheld is %s on the network" % ip)
+            try:
+                route = subprocess.run(["ip", "-4", "route", "get", "192.0.2.1"], capture_output=True, text=True,
+                                       timeout=3).stdout.strip().replace("\n", " ")
+            except Exception:
+                route = ""
+            log("link page: the handheld is %s on the network (%s)" % (ip, route))
         return "http://%s:%d/%s" % (ip, self.httpd.server_address[1], self.token)
 
     def close(self):
@@ -764,10 +769,12 @@ class App(ui.App):
         addr, code, checked = "", None, 0
         try:
             while True:
-                if not addr and time.monotonic() - checked > 3:
+                if time.monotonic() - checked > 3:       # looked at again: the handheld's address can change
                     checked = time.monotonic()
-                    addr = link.address()
-                    code = qr(addr) if addr else None
+                    now = link.address()
+                    if now != addr:
+                        addr = now
+                        code = qr(addr) if addr else None
                 s = self.s
                 s.begin()
                 self.header("itch.io")

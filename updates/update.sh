@@ -611,4 +611,17 @@ install -m 755 "$D/darkgames.py" /usr/local/bin/darkgames.py
 rm -rf "$D"
 sync
 
+# ---- 0.1.9: indie games: the phone page also answers over https, with the handheld's own certificate, for
+# browsers that only use https (Firefox's HTTPS-Only mode). They warn once; Advanced, then Accept, opens it. ----
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.9"
+D="$(mktemp -d)"
+echo "8a761863b65d949a17fb20c26946881fe86c2349438de8b61f9d76cf43f5fe99  darkgames.py" > "$D/sums"
+if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$FILES/darkgames.py" -O "$D/darkgames.py"
+else curl -fsSL --retry 1 --max-time 60 "$FILES/darkgames.py" -o "$D/darkgames.py"; fi
+( cd "$D" && sha256sum -c sums >/dev/null )
+python3 -m py_compile "$D/darkgames.py"
+install -m 755 "$D/darkgames.py" /usr/local/bin/darkgames.py
+rm -rf "$D"
+sync
+
 exit 0

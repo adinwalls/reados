@@ -21,7 +21,7 @@ Test hooks (PC): GAMES_API=http://127.0.0.1:PORT (a stand-in for api.itch.io), G
 DARKWIFI_SCRIPT may hold "wait" (half a second) between button names.
 """
 import os, sys, json, re, time, threading, queue, socket, struct, shutil, zipfile, secrets, html, subprocess
-import urllib.request, urllib.parse, urllib.error, http.server
+import urllib.request, urllib.parse, urllib.error, http.server, ssl
 from ctypes import c_int, c_void_p, byref
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -537,6 +537,32 @@ PAGE_FORM = """{note}<ol>
 PAGE_OK = """<p class="big">linked{who}.</p><p>look at your handheld: your games are being listed. you can close this page.</p>"""
 
 
+_TLS = []
+
+
+def tls_context():
+    """An https context with the handheld's own certificate, made once with openssl and kept with the key.
+    None when openssl is missing or fails: the link page then stays http only."""
+    if _TLS:
+        return _TLS[0]
+    ctx = None
+    cert, key = os.path.join(STATE, "link-cert.pem"), os.path.join(STATE, "link-key.pem")
+    try:
+        if not (os.path.exists(cert) and os.path.exists(key)):
+            os.makedirs(STATE, exist_ok=True)
+            subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "3650",
+                            "-subj", "/CN=readOS handheld", "-keyout", key, "-out", cert],
+                           capture_output=True, timeout=60, check=True)
+            os.chmod(key, 0o600)
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(cert, key)
+    except Exception as ex:
+        log("link page: no https (%r)" % ex)
+        ctx = None
+    _TLS.append(ctx)
+    return ctx
+
+
 class Link:
     """The handheld as a tiny web site for the phone, for as long as the link screen is open."""
 
@@ -560,9 +586,25 @@ class Link:
                     first = self.request.recv(1, socket.MSG_PEEK)
                 except OSError:
                     return
-                if first in (b"", b"\x16"):
-                    log("link page: %s tried https first; closed so it falls back to http" % self.client_address[0])
+                if first == b"":
                     return
+                if first == b"\x16":
+                    # A browser that will only use https (Firefox's HTTPS-Only mode, for one) gets the same page
+                    # over https, with the handheld's own certificate: the browser warns once ("potential security
+                    # risk"), and Advanced, then Accept and continue, opens the page. With no certificate, the
+                    # connection is closed instead, so a browser that can fall back to http does so.
+                    ctx = tls_context()
+                    if not ctx:
+                        log("link page: %s tried https first; closed so it falls back to http" % self.client_address[0])
+                        return
+                    try:
+                        self.request = self.connection = ctx.wrap_socket(self.request, server_side=True)
+                    except (OSError, ssl.SSLError) as ex:
+                        log("link page: %s tried https, refused the handheld's certificate (%s)" % (self.client_address[0], ex.__class__.__name__))
+                        return
+                    self.rfile = self.connection.makefile("rb", self.rbufsize)
+                    self.wfile = self.connection.makefile("wb", self.wbufsize)
+                    log("link page: %s opened it over https" % self.client_address[0])
                 http.server.BaseHTTPRequestHandler.handle(self)
 
             def log_request(self, code="-", size="-"):
@@ -617,6 +659,7 @@ class Link:
             self.httpd.daemon_threads = True
             threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
             log("link page: listening on port %d" % self.httpd.server_address[1])
+            threading.Thread(target=tls_context, daemon=True).start()     # the certificate, ready before a phone asks
         else:
             log("link page: could not listen on any port")
         self.logged = ""

@@ -576,4 +576,26 @@ rm -rf "$D"
 sync
 systemctl restart darkkeys.service
 
+# ---- 0.1.7: indie games: a key file on the BOOT drive links itch.io when the phone cannot reach the handheld ----
+# Also: the link page notes each visit in the log, the address on screen starts with http://, and Wi-Fi
+# power saving is off while that screen is open.
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.7"
+D="$(mktemp -d)"
+cat > "$D/sums" <<'READOS_EOF'
+a1d74c8f734c5c76db6c759583a8596b4c6d039ec7e24eeba677d2b0ff9f9a10  darkgames.py
+e123b0c661097ce8fac6c7387aa7c2509e112846fcda0e0f33068c7d83f66f1a  Indie Games.sh
+READOS_EOF
+for f in darkgames.py "Indie Games.sh"; do
+  u="$FILES/${f// /%20}"
+  if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$u" -O "$D/$f"
+  else curl -fsSL --retry 1 --max-time 60 "$u" -o "$D/$f"; fi
+done
+( cd "$D" && sha256sum -c sums >/dev/null )
+python3 -m py_compile "$D/darkgames.py"
+bash -n "$D/Indie Games.sh"
+install -m 755 "$D/darkgames.py" /usr/local/bin/darkgames.py
+install -m 755 "$D/Indie Games.sh" "/opt/system/Indie Games.sh"
+rm -rf "$D"
+sync
+
 exit 0

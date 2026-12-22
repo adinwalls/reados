@@ -33,6 +33,7 @@ ROMS = os.environ.get("GAMES_ROMS", "/roms")
 STATE = os.environ.get("GAMES_STATE", os.path.expanduser("~/.config/reados-games"))
 DONE = os.environ.get("GAMES_DONE", "")
 KEY_FILE = os.path.join(STATE, "key")
+PENDING_KEY = os.path.join(STATE, "pending-key")   # a key from itchio-key.txt on the BOOT drive (Indie Games.sh moves it here)
 LIB_FILE = os.path.join(STATE, "library.json")
 LOG = os.path.join(STATE, "games.log")
 KEYS_PAGE = "https://itch.io/user/settings/api-keys"
@@ -548,6 +549,10 @@ class Link:
             def log_message(self, *a):
                 pass
 
+            def log_request(self, code="-", size="-"):
+                # one line per visit, so the log shows whether the phone reached the handheld at all
+                log("link page: %s from %s (%s)" % (self.command, self.client_address[0], code))
+
             def page(self, body, code=200):
                 data = PAGE.replace("{body}", body).encode("utf-8")
                 self.send_response(code)
@@ -595,6 +600,10 @@ class Link:
         if self.httpd:
             self.httpd.daemon_threads = True
             threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+            log("link page: listening on port %d" % self.httpd.server_address[1])
+        else:
+            log("link page: could not listen on any port")
+        self.logged = ""
 
     def address(self):
         """http://<this handheld on the home network>:port/token, or "" without a network."""
@@ -606,6 +615,9 @@ class Link:
         except OSError:
             return ""
         if ip.startswith("127."): return ""
+        if ip != self.logged:
+            self.logged = ip
+            log("link page: the handheld is %s on the network" % ip)
         return "http://%s:%d/%s" % (ip, self.httpd.server_address[1], self.token)
 
     def close(self):
@@ -707,7 +719,7 @@ class App(ui.App):
                     y = self.para(note or "link your itch.io account", s.h * 0.15, "bold", 0.06)
                     y = self.para("scan this with your phone, on the same wi-fi as the handheld.", y + s.h * 0.008, "italic", 0.042, "mute")
                     n = len(code) + 8
-                    room = min(s.h * 0.84 - y - s.h * 0.035, s.w * 0.6)
+                    room = min(s.h * 0.84 - y - s.h * 0.085, s.w * 0.6)
                     cell = max(2, int(room / n))
                     side = cell * n
                     x0, y0 = (s.w - side) // 2, int(y + s.h * 0.02)
@@ -722,7 +734,9 @@ class App(ui.App):
                                 c = e
                             else:
                                 c += 1
-                    s.text("or type  " + addr.replace("http://", ""), s.w / 2, y0 + side + s.h * 0.012, "italic", 0.036, "mute", "c")
+                    s.text("or type  " + addr, s.w / 2, y0 + side + s.h * 0.012, "italic", 0.036, "mute", "c")
+                    s.text("phone can't open it? put your key in itchio-key.txt on the boot drive",
+                           s.w / 2, y0 + side + s.h * 0.056, "italic", 0.03, "mute", "c", int(s.w * 0.9))
                 self.hints([("b", "back")])
                 s.end()
                 if link.key:
@@ -891,8 +905,36 @@ class App(ui.App):
         elif d.state == "failed":
             self.tell("could not download it", "check wi-fi, then try again.", 3.5)
 
+    def take_pending_key(self):
+        """A key the owner put in itchio-key.txt on the BOOT drive: the way in when the phone cannot reach the
+        handheld (a guest network, for example). Used once and deleted, whether it works or not."""
+        try:
+            key = re.sub(r"\s+", "", open(PENDING_KEY).read())
+        except OSError:
+            return ""
+        try: os.unlink(PENDING_KEY)
+        except OSError: pass
+        if not re.fullmatch(r"[A-Za-z0-9_\-.]{16,200}", key):
+            log("key file: not a key")
+            return "the key in itchio-key.txt did not look right. try again."
+        s = self.s
+        s.begin(); self.header("itch.io"); self.para("checking your key", s.h * 0.4, "bold", 0.066); s.end()
+        try:
+            u = Api(key).get("/profile").get("user") or {}
+        except ApiError as ex:
+            log("key file: %s" % ex)
+            return "that key did not work. copy the whole key and try again." if ex.denied else \
+                   "itch.io could not be reached. check wi-fi and try again."
+        except Exception as ex:
+            log("key file: %r" % ex)
+            return "itch.io could not be reached. check wi-fi and try again."
+        self.save_key(key)
+        with self.lib.lock: self.lib.user = u.get("display_name") or u.get("username") or ""
+        log("linked (key file)")
+        return ""
+
     def run(self):
-        note = ""
+        note = self.take_pending_key() if os.path.exists(PENDING_KEY) else ""
         while True:
             if not self.load_key():
                 if not self.link(note): return

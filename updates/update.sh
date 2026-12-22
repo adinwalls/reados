@@ -598,4 +598,17 @@ install -m 755 "$D/Indie Games.sh" "/opt/system/Indie Games.sh"
 rm -rf "$D"
 sync
 
+# ---- 0.1.8: indie games: the phone page opens in Firefox too (a secure first try is closed at once, so the
+# browser falls back to the plain page instead of waiting) ----
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.8"
+D="$(mktemp -d)"
+echo "3422b43742e0ae5d542bb99d0066251cc59f4de7442c47992c9eeb9b432622b9  darkgames.py" > "$D/sums"
+if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$FILES/darkgames.py" -O "$D/darkgames.py"
+else curl -fsSL --retry 1 --max-time 60 "$FILES/darkgames.py" -o "$D/darkgames.py"; fi
+( cd "$D" && sha256sum -c sums >/dev/null )
+python3 -m py_compile "$D/darkgames.py"
+install -m 755 "$D/darkgames.py" /usr/local/bin/darkgames.py
+rm -rf "$D"
+sync
+
 exit 0

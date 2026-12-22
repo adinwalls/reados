@@ -549,6 +549,22 @@ class Link:
             def log_message(self, *a):
                 pass
 
+            timeout = 15                                 # a visitor that sends nothing is let go
+
+            def handle(self):
+                # Firefox (HTTPS-First) and some other browsers try https:// before http://. This page is plain
+                # http, and the server used to sit waiting for a line that a secure hello never sends, so the
+                # browser waited too and never fell back. A secure hello now closes the connection at once,
+                # and the browser goes on to the http:// page.
+                try:
+                    first = self.request.recv(1, socket.MSG_PEEK)
+                except OSError:
+                    return
+                if first in (b"", b"\x16"):
+                    log("link page: %s tried https first; closed so it falls back to http" % self.client_address[0])
+                    return
+                http.server.BaseHTTPRequestHandler.handle(self)
+
             def log_request(self, code="-", size="-"):
                 # one line per visit, so the log shows whether the phone reached the handheld at all
                 log("link page: %s from %s (%s)" % (self.command, self.client_address[0], code))

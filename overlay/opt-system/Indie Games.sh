@@ -21,6 +21,7 @@ fi
 # What the network looks like as the screen opens (the Wi-Fi itself is left exactly as it is).
 { echo "network: $(ip -4 -o addr show 2>/dev/null | awk '{print $2, $4}' | tr '\n' ' ')"
   echo "route: $(ip -4 route 2>/dev/null | tr '\n' ';')"
+  echo "wi-fi power save: $(iw dev wlan0 get power_save 2>&1 | tr '\n' ' ') / $(nmcli -t -f 802-11-wireless.powersave connection show --active 2>/dev/null | tr '\n' ' ')"
   command -v iptables >/dev/null && sudo iptables -S INPUT 2>/dev/null | head -5; } > /tmp/darkgames.log 2>&1
 /usr/local/bin/darkgames.py >> /tmp/darkgames.log 2>&1
 sudo cp /tmp/darkgames.log /boot/darkgames.log 2>/dev/null

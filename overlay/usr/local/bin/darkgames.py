@@ -540,6 +540,37 @@ PAGE_OK = """<p class="big">linked{who}.</p><p>look at your handheld: your games
 _TLS = []
 
 
+def gateway():
+    """The home router's address, from the kernel's routing table, or None."""
+    try:
+        for line in open("/proc/net/route").read().splitlines()[1:]:
+            f = line.split()
+            if len(f) > 2 and f[1] == "00000000" and f[2] != "00000000":
+                return socket.inet_ntoa(struct.pack("<I", int(f[2], 16)))
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def keep_awake(stop):
+    """While the link screen is open, send the router a tiny packet ten times a second. Many handheld Wi-Fi chips
+    doze between packets and then do not answer when a phone asks the network for the handheld's address
+    (the phone shows ERR_ADDRESS_UNREACHABLE); sending keeps the chip awake. The packet goes to the discard
+    port and is ignored."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sent, gw = 0, None
+    while not stop.is_set():
+        if sent % 50 == 0:
+            gw = gateway()
+            if sent == 0: log("link page: keeping the wi-fi awake (router %s)" % gw)
+        if gw:
+            try: sock.sendto(b"\0", (gw, 9))
+            except OSError: pass
+        sent += 1
+        stop.wait(0.1)
+    sock.close()
+
+
 def tls_context():
     """An https context with the handheld's own certificate, made once with openssl and kept with the key.
     None when openssl is missing or fails: the link page then stays http only."""
@@ -663,6 +694,8 @@ class Link:
         else:
             log("link page: could not listen on any port")
         self.logged = ""
+        self.stop_awake = threading.Event()
+        threading.Thread(target=keep_awake, args=(self.stop_awake,), daemon=True).start()
 
     def address(self):
         """http://<this handheld on the home network>:port/token, or "" without a network."""
@@ -692,6 +725,7 @@ class Link:
         return "http://%s:%d/%s" % (ip, self.httpd.server_address[1], self.token)
 
     def close(self):
+        self.stop_awake.set()
         if self.httpd:
             self.httpd.shutdown()
             self.httpd.server_close()

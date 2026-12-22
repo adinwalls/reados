@@ -658,4 +658,25 @@ install -m 755 "$D/Indie Games.sh" "/opt/system/Indie Games.sh"
 rm -rf "$D"
 sync
 
+# ---- 0.1.12: indie games keeps the Wi-Fi awake while the link screen is open (a tiny packet to the router ten
+# times a second), so a phone asking for the handheld's address gets an answer; the log notes Wi-Fi power saving ----
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.12"
+D="$(mktemp -d)"
+cat > "$D/sums" <<'READOS_EOF'
+04ecfaf447a7a4c9872430cc2818f8559e702ab019104ef53408552e010e2249  darkgames.py
+90a8f4ec0f48dfeb4f5388a55e16148f3e8e3a19a03ca57117d5d456a94fe70d  Indie Games.sh
+READOS_EOF
+for f in darkgames.py "Indie Games.sh"; do
+  u="$FILES/${f// /%20}"
+  if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$u" -O "$D/$f"
+  else curl -fsSL --retry 1 --max-time 60 "$u" -o "$D/$f"; fi
+done
+( cd "$D" && sha256sum -c sums >/dev/null )
+python3 -m py_compile "$D/darkgames.py"
+bash -n "$D/Indie Games.sh"
+install -m 755 "$D/darkgames.py" /usr/local/bin/darkgames.py
+install -m 755 "$D/Indie Games.sh" "/opt/system/Indie Games.sh"
+rm -rf "$D"
+sync
+
 exit 0

@@ -22,13 +22,18 @@ It runs on the **A10 mini V4**, ready to download, and, new and still in testing
 - **Updates from the menu.** One item checks for a newer readOS over Wi-Fi and installs it. Your games stay put.
 - **A shelf of books.** Read EPUB and plain-text books, one calm page at a time. Each book opens where you left it.
 - **Favourites.** Press Y on a game to keep it close at hand.
+- **Your last five games.** Each with a picture of exactly where you stopped. Hold Function on the A10 mini, or press Home on the GKD 350H Ultra.
 - **Plays your music too.** Drop songs in the music folder and a music entry appears.
 - **Six colours.** From paper to midnight blue, and every readOS screen follows the one you pick.
 - **One quiet typeface.** The same lowercase letters on every screen, from the boot logo to the in-game menu.
 
-On the GKD 350H Ultra there is more:
+On the A10 mini there is also:
 
-- **Your last five games.** Press Home on the main list to see them, each with a picture of exactly where you stopped.
+- **Your itch.io indie games.** Link your itch.io account by scanning a code with your phone, and download the Game Boy, Game Boy Color and Game Boy Advance games you own straight to the handheld.
+- **Fast forward when you want it.** Function + R2 turns it on, and the same again turns it off.
+
+On the GKD 350H Ultra there is also:
+
 - **Bluetooth, the easy way.** Find, pair and connect a device from a screen just like the Wi-Fi one.
 - **Plug in and copy.** Connect a USB cable and the card shows up on your computer. No card reader needed.
 - **Dim enough for bed.** Brightness goes lower than the backlight alone allows.
@@ -137,6 +142,8 @@ A system appears in the list once its folder holds a game.
 | Tap **Function** | Opens the menu |
 | Hold **Function** during a game | Saves and goes back to the game list |
 | Hold **Function**, press D-pad up or down | Brightness |
+| Hold **Function** on the lists | Your last five games. Left and right browse, **A** continues, **B** goes back |
+| **Function** + **R2** during a game | Fast forward on, and the same again for off |
 | **Y** on a game | Adds it to your favourites |
 | Volume buttons | Volume |
 
@@ -172,6 +179,17 @@ Put EPUB or plain-text (`.txt`) books in a `books` folder on EASYROMS. A **books
 | **B** | Close the book |
 
 Books with copy protection (DRM) can't be opened, and pictures inside a book aren't shown.
+
+### Indie games from itch.io
+
+Your own itch.io games for Game Boy, Game Boy Color and Game Boy Advance, downloaded straight to the console.
+
+1. Connect to Wi-Fi, tap **Function**, choose **options**, then **indie games**.
+2. Scan the code on the screen with your phone, on the same Wi-Fi.
+3. On your phone, open itch.io, make an API key, and paste it into the page. The console then lists your games.
+4. Pick a game and press **A**. It goes into the folder for its system.
+
+Games you've bought or claimed are listed. To see a free game, add it to a collection on itch.io first.
 
 ### Music
 
@@ -230,11 +248,7 @@ Plug the handheld into a computer with a USB cable. Its card appears like a phon
 
 ## Coming next
 
-This is being tested on the A10 mini and is not in a released version yet:
-
-- **Indie games from itch.io.** Link your itch.io account with a QR code and your own Game Boy, Game Boy Color and Game Boy Advance games download straight into their folders.
-
-Further ideas, not started yet: your last five games on the A10 mini, a pop-up settings menu in games, a frosted-glass look for menus, and browsing itch.io for new games from the handheld.
+Ideas, not started yet: a pop-up settings menu in games, a frosted-glass look for menus, and browsing itch.io for new games from the handheld.
 
 ---
 

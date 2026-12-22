@@ -144,12 +144,12 @@ cannot be switched off by itself. So readOS keeps the systems in alphabetical or
 menu reads, tells the menu not to sort, and removes the maker, hardware and year notes the other
 lists are built from. With nothing to jump by, B does nothing on the main list.
 
-It also keeps the PICO-8 list in shape: a "Splore" entry and a set-up guide (see pico8 below).
+It also keeps the PICO-8 list in shape: a "Splore" entry and a set-up guide, and no sample games (see pico8 below).
 
 Safe to run again and again: a file is rewritten only if something in it has to change.
 Paths can be given for testing: reados-prestart.py <es_systems.cfg> <es_settings.cfg>
 """
-import os, re, sys
+import hashlib, os, re, sys
 
 SYSTEMS = sys.argv[1] if len(sys.argv) > 2 else "/etc/emulationstation/es_systems.cfg"
 SETTINGS = sys.argv[2] if len(sys.argv) > 2 else "/home/ark/.emulationstation/es_settings.cfg"
@@ -203,6 +203,14 @@ def settings():
 
 
 GUIDE = "/usr/local/share/darkos-minimal/pico8-guide.txt"
+SAMPLES_DONE = "/home/ark/.config/.reados-pico8-samples-removed"
+SAMPLES = {
+    "celeste.p8.png": "b8c78f53bc18cd9c8830c794093a3b724d6208de9eae290f0b84403225740188",
+    "cherrybomb-0.p8.png": "e6b223cc8d91fded83605444cf9ef68366e88a987713e5c6bbbf4260163e51e3",
+    "dinkykong-0.p8.png": "3cc4a5e4a55e6ea7b3e5803b2cf6af82518b1b0cb57b91737577c06da2907406",
+    "poom_0-9.p8.png": "60024978027960b2233b452516da292d0a7acf1a18407b0d0a05628c42d03567",
+    "scrap_boy-6.p8.png": "609ccd135cc24aaba5727fea42b57e886d34c2a37ebb023a129a54a10c42d063",
+}
 SPLORE = "pico-8 cartridge // http://www.pico-8.com\nversion 41\n__lua__\n-- readOS: choosing this in the PICO-8 list starts Splore\n"
 
 
@@ -243,6 +251,19 @@ def pico8():
         except OSError:
             pass
         print("pico-8: wrote", name)
+    # The sample games that come with dArkOS go, once: the list is Splore, the guide and the owner's own carts.
+    # A file is removed only if it is exactly the sample (same name and same contents).
+    removed = 0
+    for name, sha in SAMPLES.items():
+        f = os.path.join(carts, name)
+        try:
+            if not os.path.exists(SAMPLES_DONE) and hashlib.sha256(open(f, "rb").read()).hexdigest() == sha:
+                os.unlink(f); removed += 1
+                print("pico-8: removed the sample", name)
+        except OSError:
+            pass
+    if removed:
+        open(SAMPLES_DONE, "w").close()
 
 
 def emulators():
@@ -445,6 +466,114 @@ python3 -m py_compile /tmp/reados-darkwifi-check.py
 bash -n /tmp/reados-darkboot-check.sh
 python3 /tmp/reados-a10-patch.py /usr/local/bin/darkwifi.py /usr/local/bin/darkboot.sh
 rm -f /tmp/reados-a10-patch.py /tmp/reados-darkwifi-check.py /tmp/reados-darkboot-check.sh
+
+# ---- 0.1.3: "indie games" in options: the owner's own itch.io games for Game Boy, Game Boy Color and Advance ----
+# Downloaded from the same place as this script, and checked. (0.1.3 also takes the sample games out of the
+# PICO-8 list: reados-prestart.py, written above, does that the next time the menu starts.)
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.3"
+D="$(mktemp -d)"
+cat > "$D/sums" <<'READOS_EOF'
+5f7bfc604d33379054073da5a1bf7f29aff73262e3ed1cbbbcd8a0fbfbb4688a  darkgames.py
+1e1e6a8b4f4d32c42fbf3067b77c52a361e14b5cae0df7fa36a271b4b0681e1b  Indie Games.sh
+READOS_EOF
+for f in darkgames.py "Indie Games.sh"; do
+  u="$FILES/${f// /%20}"
+  if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$u" -O "$D/$f"
+  else curl -fsSL --retry 1 --max-time 60 "$u" -o "$D/$f"; fi
+done
+( cd "$D" && sha256sum -c sums >/dev/null )
+python3 -m py_compile "$D/darkgames.py"
+install -m 755 "$D/darkgames.py" /usr/local/bin/darkgames.py
+install -m 755 "$D/Indie Games.sh" "/opt/system/Indie Games.sh"
+rm -rf "$D"
 sync
+
+# ---- 0.1.4: recents. Hold Function on the lists for your last five games, each with a picture of where you left it ----
+# darkkeys.py notes each game started and keeps a picture when a game is left; darkrecents.py is the screen.
+# Downloaded from the same place as this script, and checked.
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.4"
+D="$(mktemp -d)"
+cat > "$D/sums" <<'READOS_EOF'
+2a2a925b2e4988d7b7ed6991087cc13a8cbdd9fa4df0eced1f3761e80d4ced06  darkkeys.py
+72a3a23ebb5a7439b22fd953988f10c2fa1bcca25525e340d6eacb4e1d491a61  darkrecents.py
+274a0f86eb5713642e3f88abc4df77a7b86c1b884299a9772bdd0595d1f6ffc7  darkrecents.sh
+READOS_EOF
+for f in darkkeys.py darkrecents.py darkrecents.sh; do
+  if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$FILES/$f" -O "$D/$f"
+  else curl -fsSL --retry 1 --max-time 60 "$FILES/$f" -o "$D/$f"; fi
+done
+( cd "$D" && sha256sum -c sums >/dev/null )
+python3 -m py_compile "$D/darkkeys.py"
+python3 -m py_compile "$D/darkrecents.py"
+bash -n "$D/darkrecents.sh"
+install -m 755 "$D/darkrecents.py" "$D/darkrecents.sh" /usr/local/bin/
+install -m 755 "$D/darkkeys.py" /usr/local/bin/darkkeys.py.new
+mv /usr/local/bin/darkkeys.py.new /usr/local/bin/darkkeys.py
+for RA in retroarch retroarch32; do        # no notice or flash when darkkeys asks RetroArch for a picture
+  cfg="/home/ark/.config/$RA/retroarch.cfg"
+  [ -f "$cfg" ] || continue
+  for kv in 'notification_show_screenshot "false"' 'notification_show_screenshot_flash "0"'; do
+    k="${kv%% *}"; v="${kv#* }"
+    if grep -qE "^$k = " "$cfg"; then sed -i -E "s|^$k = .*|$k = $v|" "$cfg"; else echo "$k = $v" >> "$cfg"; fi
+  done
+done
+rm -rf "$D"
+sync
+systemctl restart darkkeys.service
+
+# ---- 0.1.5: recents opens sooner; every game gets its picture; fast forward on Function + R2 ----
+# - recents: Function held for 1 s (was 1.5 s); the screen gets ready while the menu closes, and the menu
+#   comes back without tidying the game names again (darkboot.sh)
+# - pictures: the screenshot is whichever new picture RetroArch made, whatever it named it
+# - power-off with recents open: the recents screen closes first (darkoff.sh), so the screen does not flicker
+# - RetroArch's controller shortcuts are switched off for good (ra_shortcuts_off.py): dArkOS's controller files
+#   brought some back, such as Function + Right for fast forward. Fast forward is now Function + R2, by darkkeys.
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.5"
+D="$(mktemp -d)"
+cat > "$D/sums" <<'READOS_EOF'
+63483517ee157abc47654d5bc3b308893a64876e2f05384dd37b7e988e23abb5  darkkeys.py
+8526d94c84297f0b60879756a117f3b455b548858328cc908e13dd72fbc0b985  darkrecents.py
+24991e6dc4c091d1b2c56b2749d4f30f42dbdc71695797d214f3ef307fdce211  darkrecents.sh
+eb802a34537dc71b9178a5387c477e09867548e9bba1b3c75f1d8cfb06adbb4e  darkoff.sh
+fcdfd5c8c855200f96f84be77d4342272048da60f73caa5d09cc01aaea2f10b5  darkboot.sh
+4b3748c6b87330c49f7a6467d89709d0f6f6249c0b08f8015bac0df9aabdb5db  ra_shortcuts_off.py
+READOS_EOF
+for f in darkkeys.py darkrecents.py darkrecents.sh darkoff.sh darkboot.sh ra_shortcuts_off.py; do
+  if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$FILES/$f" -O "$D/$f"
+  else curl -fsSL --retry 1 --max-time 60 "$FILES/$f" -o "$D/$f"; fi
+done
+( cd "$D" && sha256sum -c sums >/dev/null )
+for f in darkkeys.py darkrecents.py ra_shortcuts_off.py; do python3 -m py_compile "$D/$f"; done
+for f in darkrecents.sh darkoff.sh darkboot.sh; do bash -n "$D/$f"; done
+# screenshots that 0.1.4 could not match to their game were left in the games' folders: take them away
+if [ -f /usr/local/bin/darkrecents.py ]; then
+  find /roms -mindepth 2 -maxdepth 2 -type f -newer /usr/local/bin/darkrecents.py \
+       -regextype posix-extended -regex '.*-[0-9]{6}-[0-9]{6}\.png' -delete 2>/dev/null || true
+fi
+for f in darkrecents.py darkrecents.sh darkoff.sh darkboot.sh; do
+  install -m 755 "$D/$f" "/usr/local/bin/$f.new" && mv "/usr/local/bin/$f.new" "/usr/local/bin/$f"
+done
+install -m 755 "$D/darkkeys.py" /usr/local/bin/darkkeys.py.new
+mv /usr/local/bin/darkkeys.py.new /usr/local/bin/darkkeys.py
+for RA in retroarch retroarch32; do
+  python3 "$D/ra_shortcuts_off.py" "/home/ark/.config/$RA/retroarch.cfg" "/home/ark/.config/$RA/retroarch.cfg.vert"
+done
+rm -rf "$D"
+sync
+systemctl restart darkkeys.service
+
+# ---- 0.1.6: fast forward on Function + R2 is on with one press and off with the next, no holding ----
+FILES="${READOS_UPDATE_BASE:-https://raw.githubusercontent.com/adinwalls/reados/$channel/updates}/files/0.1.6"
+D="$(mktemp -d)"
+echo "21f4db2cc1d74376fbbd723f0dda104ecacf1489fe74bc54008ddbcbf346b873  darkkeys.py" > "$D/sums"
+if command -v wget >/dev/null; then wget -q -t 2 -T 30 "$FILES/darkkeys.py" -O "$D/darkkeys.py"
+else curl -fsSL --retry 1 --max-time 60 "$FILES/darkkeys.py" -o "$D/darkkeys.py"; fi
+( cd "$D" && sha256sum -c sums >/dev/null )
+python3 -m py_compile "$D/darkkeys.py"
+install -m 755 "$D/darkkeys.py" /usr/local/bin/darkkeys.py.new
+mv /usr/local/bin/darkkeys.py.new /usr/local/bin/darkkeys.py
+rm -rf "$D"
+sync
+systemctl restart darkkeys.service
 
 exit 0

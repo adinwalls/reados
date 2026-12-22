@@ -7,12 +7,12 @@ cannot be switched off by itself. So readOS keeps the systems in alphabetical or
 menu reads, tells the menu not to sort, and removes the maker, hardware and year notes the other
 lists are built from. With nothing to jump by, B does nothing on the main list.
 
-It also keeps the PICO-8 list in shape: a "Splore" entry and a set-up guide (see pico8 below).
+It also keeps the PICO-8 list in shape: a "Splore" entry and a set-up guide, and no sample games (see pico8 below).
 
 Safe to run again and again: a file is rewritten only if something in it has to change.
 Paths can be given for testing: reados-prestart.py <es_systems.cfg> <es_settings.cfg>
 """
-import os, re, sys
+import hashlib, os, re, sys
 
 SYSTEMS = sys.argv[1] if len(sys.argv) > 2 else "/etc/emulationstation/es_systems.cfg"
 SETTINGS = sys.argv[2] if len(sys.argv) > 2 else "/home/ark/.emulationstation/es_settings.cfg"
@@ -66,6 +66,14 @@ def settings():
 
 
 GUIDE = "/usr/local/share/darkos-minimal/pico8-guide.txt"
+SAMPLES_DONE = "/home/ark/.config/.reados-pico8-samples-removed"
+SAMPLES = {
+    "celeste.p8.png": "b8c78f53bc18cd9c8830c794093a3b724d6208de9eae290f0b84403225740188",
+    "cherrybomb-0.p8.png": "e6b223cc8d91fded83605444cf9ef68366e88a987713e5c6bbbf4260163e51e3",
+    "dinkykong-0.p8.png": "3cc4a5e4a55e6ea7b3e5803b2cf6af82518b1b0cb57b91737577c06da2907406",
+    "poom_0-9.p8.png": "60024978027960b2233b452516da292d0a7acf1a18407b0d0a05628c42d03567",
+    "scrap_boy-6.p8.png": "609ccd135cc24aaba5727fea42b57e886d34c2a37ebb023a129a54a10c42d063",
+}
 SPLORE = "pico-8 cartridge // http://www.pico-8.com\nversion 41\n__lua__\n-- readOS: choosing this in the PICO-8 list starts Splore\n"
 
 
@@ -106,6 +114,19 @@ def pico8():
         except OSError:
             pass
         print("pico-8: wrote", name)
+    # The sample games that come with dArkOS go, once: the list is Splore, the guide and the owner's own carts.
+    # A file is removed only if it is exactly the sample (same name and same contents).
+    removed = 0
+    for name, sha in SAMPLES.items():
+        f = os.path.join(carts, name)
+        try:
+            if not os.path.exists(SAMPLES_DONE) and hashlib.sha256(open(f, "rb").read()).hexdigest() == sha:
+                os.unlink(f); removed += 1
+                print("pico-8: removed the sample", name)
+        except OSError:
+            pass
+    if removed:
+        open(SAMPLES_DONE, "w").close()
 
 
 def emulators():

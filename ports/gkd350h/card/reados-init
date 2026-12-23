@@ -1,20 +1,30 @@
 #!/bin/sh
 # readOS installer card: runs first, in place of the firmware's own start-up script, then hands over to it
 # unchanged (exec /init). While that script works, the part in brackets waits for it to set up /run (which it
-# passes on to the full system) and leaves three things there for the system to pick up:
-#   reados-card.service        runs reados/install.sh from the card once the screen is up
-#   essway.service             switched off for this one start: the handheld's own menu would cover the screen
-#   rocknix-automount.service  switched off for this one start: it would treat this card as a games card
+# passes on to the full system) and leaves these in /run/systemd/system for the system to pick up:
+#   reados-card.service              runs reados/install.sh from the card once the screen is up
+#   rocknix.target.d/reados-card.conf  has the firmware start that service
+#   essway.service                   empty, which switches the handheld's own menu off for this one start:
+#                                    it would cover the screen
+#   rocknix-automount.service        empty, switched off for this one start: it would treat this card as a
+#                                    games card
+# (Copied whole from /reados/system: this early there is no "ln" to make links with.)
 # /run is in memory, so none of this outlasts the start.
+# (The shell gives a background job /dev/null as its input, and the firmware's own start-up files have no
+# /dev/null this early: the card's add-on brings one, or the job would end before it began.)
 (
   n=0
   while [ $n -lt 1500 ]; do
     if /usr/bin/busybox grep -q '^tmpfs /run tmpfs' /proc/mounts 2>/dev/null; then
-      /usr/bin/busybox mkdir -p /run/systemd/system/rocknix.target.wants
-      /usr/bin/busybox cp /reados/reados-card.service /run/systemd/system/reados-card.service
-      /usr/bin/busybox ln -s ../reados-card.service /run/systemd/system/rocknix.target.wants/reados-card.service
-      /usr/bin/busybox ln -s /dev/null /run/systemd/system/essway.service
-      /usr/bin/busybox ln -s /dev/null /run/systemd/system/rocknix-automount.service
+      /usr/bin/busybox mkdir -p /run/systemd
+      /usr/bin/busybox cp -r /reados/system /run/systemd/
+      if [ -e /reados/debug ]; then                # test cards only: leave a mark on the card
+        m=0
+        while [ ! -b /dev/mmcblk1p1 ] && [ $m -lt 250 ]; do /usr/bin/busybox usleep 20000; m=$((m + 1)); done
+        /usr/bin/busybox mkdir -p /run/reados-mark
+        /usr/bin/busybox mount -t vfat /dev/mmcblk1p1 /run/reados-mark && echo "hook ran, waited $n and $m" > /run/reados-mark/HOOK.TXT
+        /usr/bin/busybox umount /run/reados-mark
+      fi
       break
     fi
     /usr/bin/busybox usleep 20000

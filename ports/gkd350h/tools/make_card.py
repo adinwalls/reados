@@ -25,7 +25,7 @@ CARD = os.path.join(PORT, "card")
 UPD = os.path.join(ROOT, "updates", "gkd350h")
 SECTOR = 512
 PART_START = 32768                     # 16 MiB
-PART_SECTORS = 96 * 2048               # 96 MiB
+PART_SECTORS = 288 * 2048              # 288 MiB: room for FAT32 with 4 KiB clusters
 STAMP = 1767225600                     # 2026-01-01, so the same files always give the same image
 
 
@@ -42,11 +42,13 @@ def uimage(data, kind, name):
 
 
 def cpio(entries):
-    """A "newc" cpio archive: entries are (path, mode, bytes)."""
+    """A "newc" cpio archive: entries are (path, mode, bytes), or (path, mode, b"", (major, minor)) for a device."""
     out = bytearray()
-    for i, (path, mode, data) in enumerate(entries + [("TRAILER!!!", 0, b"")]):
+    for i, entry in enumerate(entries + [("TRAILER!!!", 0, b"")]):
+        path, mode, data = entry[:3]
+        major, minor = entry[3] if len(entry) > 3 else (0, 0)
         name = path.encode() + b"\0"
-        f = (i + 1, mode, 0, 0, 1, STAMP if mode else 0, len(data), 0, 0, 0, 0, len(name), 0)
+        f = (i + 1, mode, 0, 0, 1, STAMP if mode else 0, len(data), 0, 0, major, minor, len(name), 0)
         out += b"070701" + b"".join(b"%08X" % v for v in f) + name
         out += b"\0" * (-len(out) % 4) + data
         out += b"\0" * (-len(out) % 4)
@@ -71,11 +73,22 @@ def main():
     if hashlib.sha256(read(os.path.join(UPD, "update.sh"))).hexdigest() != latest[1]:
         sys.exit("updates/gkd350h/update.sh does not match updates/gkd350h/latest")
 
-    initrd = cpio([("reados", 0o040755, b""),
-                   ("reados/reados-card.service", 0o100644, read(os.path.join(CARD, "reados-card.service"))),
-                   ("reados-init", 0o100755, read(os.path.join(CARD, "reados-init")))])
+    initrd = cpio([("dev/null", 0o020666, b"", (1, 3)),
+                   ("reados", 0o040755, b""),
+                   ("reados/system", 0o040755, b""),
+                   ("reados/system/reados-card.service", 0o100644, read(os.path.join(CARD, "reados-card.service"))),
+                   ("reados/system/rocknix.target.d", 0o040755, b""),
+                   ("reados/system/rocknix.target.d/reados-card.conf", 0o100644, read(os.path.join(CARD, "reados-card.conf"))),
+                   ("reados/system/essway.service", 0o100644, b""),               # empty = switched off
+                   ("reados/system/rocknix-automount.service", 0o100644, b""),
+                   ("reados-init", 0o100755, read(os.path.join(CARD, "reados-init")))]
+                  + ([("reados/debug", 0o100644, b"1\n")] if debug else []))
     script = b"\n".join(l for l in read(os.path.join(CARD, "boot.cmd")).split(b"\n"))
 
+    if debug:                              # leave marks on the card as the script goes, and show the kernel's messages
+        script = script.replace(b"#DEBUG ", b"").replace(b" quiet ", b" console=tty0 ")
+    else:
+        script = b"".join(l for l in script.splitlines(True) if not l.startswith(b"#DEBUG "))
     out_dir = os.path.join(ROOT, "dist")
     os.makedirs(out_dir, exist_ok=True)
     name = "readOS-gkd350h-%s-card%s.img" % (version, "-debug" if debug else "")
@@ -95,7 +108,7 @@ def main():
         with open(fat, "wb") as f:
             f.truncate(PART_SECTORS * SECTOR)
         env = dict(os.environ, SOURCE_DATE_EPOCH=str(STAMP), MTOOLS_SKIP_CHECK="1")
-        subprocess.run(["mkfs.vfat", "-F", "32", "-n", "READOS", "-i", "52454144", "--invariant", fat],
+        subprocess.run(["mkfs.vfat", "-F", "32", "-s", "8", "-n", "READOS", "-i", "52454144", "--invariant", fat],
                        check=True, stdout=subprocess.DEVNULL, env=env)
         subprocess.run(["mmd", "-i", fat, "::reados", "::reados/files"], check=True, env=env)
         for path in sorted(files):

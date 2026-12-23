@@ -1,0 +1,9 @@
+[Unit]
+Description=readOS card installer
+After=sway.service
+
+[Service]
+Type=simple
+Environment=HOME=/storage
+WorkingDirectory=/storage
+ExecStart=/bin/sh -c 'mkdir -p /run/reados-card && mount -t vfat -o rw,noatime /dev/mmcblk1p1 /run/reados-card && cp /run/reados-card/reados/install.sh /run/reados-install.sh && exec /bin/sh /run/reados-install.sh'

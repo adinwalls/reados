@@ -1,0 +1,24 @@
+#!/bin/sh
+# readOS installer card: runs first, in place of the firmware's own start-up script, then hands over to it
+# unchanged (exec /init). While that script works, the part in brackets waits for it to set up /run (which it
+# passes on to the full system) and leaves three things there for the system to pick up:
+#   reados-card.service        runs reados/install.sh from the card once the screen is up
+#   essway.service             switched off for this one start: the handheld's own menu would cover the screen
+#   rocknix-automount.service  switched off for this one start: it would treat this card as a games card
+# /run is in memory, so none of this outlasts the start.
+(
+  n=0
+  while [ $n -lt 1500 ]; do
+    if /usr/bin/busybox grep -q '^tmpfs /run tmpfs' /proc/mounts 2>/dev/null; then
+      /usr/bin/busybox mkdir -p /run/systemd/system/rocknix.target.wants
+      /usr/bin/busybox cp /reados/reados-card.service /run/systemd/system/reados-card.service
+      /usr/bin/busybox ln -s ../reados-card.service /run/systemd/system/rocknix.target.wants/reados-card.service
+      /usr/bin/busybox ln -s /dev/null /run/systemd/system/essway.service
+      /usr/bin/busybox ln -s /dev/null /run/systemd/system/rocknix-automount.service
+      break
+    fi
+    /usr/bin/busybox usleep 20000
+    n=$((n + 1))
+  done
+) &
+exec /init

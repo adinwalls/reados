@@ -12,7 +12,11 @@ Full steps, the list of systems and where to put your games are in the [README](
 
 ## GKD 350H Ultra: install (testing)
 
-readOS for the GKD 350H Ultra is not a card you flash. It sits on top of the handheld's own firmware (tested on firmware 20260613) and keeps itself up to date over Wi-Fi.
+readOS for the GKD 350H Ultra sits on top of the handheld's own firmware (tested on firmware 20260613) and keeps itself up to date over Wi-Fi.
+
+**Option 1: flash a microSD card (coming soon).** A card image for the GKD 350H Ultra is on the way. Until it's ready, use option 2.
+
+**Option 2: install over SSH.** This works today, from a computer:
 
 1. Connect the handheld to Wi-Fi and turn on SSH in its network settings.
 2. From a computer on the same network, sign in to the handheld over SSH as `root`.

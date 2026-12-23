@@ -220,12 +220,13 @@ It helps to say which readOS version you have and what you were doing. For butto
 
 ## readOS on the GKD 350H Ultra
 
-readOS for the GKD 350H Ultra is new and still being tested.
-Unlike the A10 mini version, it is not a card you flash: it sits on top of the handheld's own firmware and keeps itself up to date over Wi-Fi. It has been tested on firmware version 20260613.
+readOS for the GKD 350H Ultra is new and still being tested. It sits on top of the handheld's own firmware and keeps itself up to date over Wi-Fi. It has been tested on firmware version 20260613.
 
 ### Install
 
-There's no card to flash for the GKD 350H Ultra yet. readOS installs over Wi-Fi from a computer instead:
+**Option 1: flash a microSD card (coming soon).** A card image for the GKD 350H Ultra is on the way. Until it's ready, use option 2.
+
+**Option 2: install over SSH.** This works today, from a computer:
 
 1. Connect the handheld to Wi-Fi and turn on SSH in its network settings.
 2. From a computer on the same network, sign in to the handheld over SSH as `root`.
@@ -264,7 +265,7 @@ Plug the handheld into a computer with a USB cable. Its card appears like a phon
 
 ## Coming next
 
-Ideas, not started yet: a card image for the GKD 350H Ultra, a pop-up settings menu in games, a frosted-glass look for menus, and browsing itch.io for new games from the handheld.
+Ideas, not started yet: a pop-up settings menu in games, a frosted-glass look for menus, and browsing itch.io for new games from the handheld.
 
 ---
 

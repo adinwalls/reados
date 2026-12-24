@@ -1,8 +1,9 @@
 # Publishes a GitHub release whenever an update reaches main, so the Releases page always has
 # the same versions the handhelds' own "update" option installs.
 # - VERSION raised (A10 mini): builds a new A10 mini image and creates release v<VERSION>,
-#   with the GKD 350H Ultra files attached too.
-# - Only ports/gkd350h/VERSION raised: the GKD 350H Ultra files on the newest release are replaced.
+#   with the GKD 350H Ultra files (update archive, SSH installer and card image) attached too.
+# - Only ports/gkd350h/VERSION raised: the GKD 350H Ultra files on the newest release are replaced,
+#   and so is the GKD 350H Ultra part of its notes.
 # - .github/release-notes/v<VERSION>.md, if it exists, is used as the notes instead of the template.
 # - A change to this file runs it too, so merging it publishes the current versions.
 name: release
@@ -44,6 +45,11 @@ jobs:
           cp "updates/gkd350h/files/readOS-gkd350h-${{ steps.v.outputs.gkd }}.tar.gz" out/
           cp ports/gkd350h/tools/install.sh out/readOS-gkd350h-install.sh
           ( cd out && sha256sum readOS-gkd350h-*.tar.gz > "readOS-gkd350h-${{ steps.v.outputs.gkd }}.tar.gz.sha256" )
+          # the card image that installs it (ports/gkd350h/tools/make_card.py); the build is the same every time
+          sudo apt-get update -qq && sudo apt-get install -y -qq mtools dosfstools xz-utils
+          PATH="$PATH:/usr/sbin:/sbin" python3 ports/gkd350h/tools/make_card.py
+          cp "dist/readOS-gkd350h-${{ steps.v.outputs.gkd }}-card.img.xz" "dist/readOS-gkd350h-${{ steps.v.outputs.gkd }}-card.img.xz.sha256" out/
+          rm -rf dist        # the A10 mini build below makes its own
       - name: Build the A10 mini image
         if: steps.v.outputs.exists == '0'
         run: |
@@ -88,7 +94,21 @@ jobs:
           done
           gh release upload "$TAG" out/* --clobber
           GKD="${{ steps.v.outputs.gkd }}"
-          gh release view "$TAG" --json body --jq .body \
-            | sed -E "s/[0-9]+\.[0-9]+\.[0-9]+, still in testing/$GKD, still in testing/; s/readOS-gkd350h-[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz/readOS-gkd350h-$GKD.tar.gz/" > notes.md
+          gh release view "$TAG" --json body --jq .body > body.md
+          # the GKD 350H Ultra part of the notes is written again from the template; the rest is kept
+          python3 - "$GKD" <<'PYEOF'
+          import re, sys
+          gkd = sys.argv[1]
+          body = open("body.md").read().replace("\r\n", "\n")
+          t = open(".github/release-template.md").read().replace("{GKD}", gkd)
+          head = "## GKD 350H Ultra: install"
+          if head in body and head in t:              # from that heading up to the next one
+              a = body.index(head); b = body.find("\n## ", a + 1)
+              c = t.index(head); d = t.find("\n## ", c + 1)
+              if b > 0 and d > 0:
+                  body = body[:a] + t[c:d] + body[b:]
+          body = re.sub(r"[0-9]+\.[0-9]+\.[0-9]+, still in testing", gkd + ", still in testing", body)
+          open("notes.md", "w").write(body)
+          PYEOF
           gh release edit "$TAG" --notes-file notes.md \
             --title "readOS ${{ steps.v.outputs.a10 }} (A10 mini) and $GKD (GKD 350H Ultra)"

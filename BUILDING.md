@@ -54,6 +54,8 @@ The workflow builds the A10 mini image from the previous release's image with `t
 
 The GKD 350H Ultra files on a release are the update archive from `updates/gkd350h/files` and `readOS-gkd350h-install.sh` (`ports/gkd350h/tools/install.sh`), which puts readOS on a handheld over SSH the same way its **update** option does.
 
+The release also carries `readOS-gkd350h-<version>-card.img.xz`, a small microSD card image that installs readOS without a computer connection. Build it with `python3 ports/gkd350h/tools/make_card.py` (needs `mtools`, `dosfstools` and `xz`; no root). It holds only readOS's own files and a start-up script: the handheld starts its own firmware from internal storage with one extra step that runs the same `update.sh` from the card. How it works is described in `ports/gkd350h/card/`. `--remove` builds the card that takes readOS off again; it is not attached to releases until it has been tested on a handheld.
+
 Test on a console before an update reaches `main`: a release goes out as soon as it does.
 
 ## Publish an update to consoles

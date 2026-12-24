@@ -12,21 +12,27 @@ Full steps, the list of systems and where to put your games are in the [README](
 
 ## GKD 350H Ultra: install (testing)
 
-readOS for the GKD 350H Ultra sits on top of the handheld's own firmware (tested on firmware 20260613) and keeps itself up to date over Wi-Fi.
+readOS for the GKD 350H Ultra sits on top of the handheld's own firmware (tested on firmware 20260613) and keeps itself up to date over Wi-Fi. It does not replace the firmware, and your games card is not touched.
 
-**Option 1: flash a microSD card (coming soon).** A card image for the GKD 350H Ultra is on the way. Until it's ready, use option 2.
+**Option 1: a microSD card.** No computer skills needed:
 
-**Option 2: install over SSH.** This works today, from a computer:
+1. Download `readOS-gkd350h-{GKD}-card.img.xz` below. It is about 10 MB and you don't need to unzip it.
+2. Flash it to a spare microSD card of any size with [balenaEtcher](https://etcher.balena.io). **Everything on that card is erased**, so don't use your games card.
+3. Turn the handheld off, take out your games card, put the spare card in and press power.
+4. Wait about a minute for **readOS is installed**, and leave it until the handheld switches itself off.
+5. Take the spare card out, put your games card back and press power.
 
-1. Connect the handheld to Wi-Fi and turn on SSH in its network settings.
-2. From a computer on the same network, sign in to the handheld over SSH as `root`.
-3. Run this one line. It downloads the newest readOS for the GKD 350H Ultra, checks it, installs it and restarts the menu:
+The step-by-step guide, with what to do if something doesn't work, is in the [README](https://github.com/adinwalls/reados#reados-on-the-gkd-350h-ultra).
+
+**Option 2: over SSH**, for advanced users. Sign in to the handheld as `root` and run:
 
 ```
 curl -fsSL https://github.com/adinwalls/reados/releases/latest/download/readOS-gkd350h-install.sh | sh
 ```
 
 `readOS-gkd350h-{GKD}.tar.gz` below holds the same files, for reference.
+
+**Removing readOS.** The card install keeps a copy of the handheld's settings from before readOS, on the handheld. A card that takes readOS off and puts them back is being tested and will be added here. Don't use the firmware's factory reset to remove readOS: it also deletes the screen filters and emulator cores the handheld came with.
 
 ## What changed
 

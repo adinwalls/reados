@@ -17,6 +17,7 @@ Needs mkfs.vfat (dosfstools), mcopy and mmd (mtools) and xz. --debug adds reados
 keep a log of the start and leave the handheld on (for testing; never for a release).
 """
 import hashlib, lzma, os, shutil, struct, subprocess, sys, tempfile, time, zlib
+os.environ["TZ"] = "UTC"      # file dates on the card are the same wherever this is built
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = os.path.dirname(HERE)
@@ -63,7 +64,6 @@ def read(path):
 def main():
     debug = "--debug" in sys.argv
     remove = "--remove" in sys.argv        # the "remove readOS" card (card/remove.sh) instead of the installer
-    reset = "--reset" in sys.argv          # a test card that factory-resets the handheld instead (tools/test/reset.sh)
     for tool in ("mkfs.vfat", "mcopy", "mmd", "xz"):
         if not shutil.which(tool):
             sys.exit("missing tool: " + tool)
@@ -94,13 +94,13 @@ def main():
     out_dir = os.path.join(ROOT, "dist")
     os.makedirs(out_dir, exist_ok=True)
     name = "readOS-gkd350h-%s%s%s.img" % ("remove-card" if remove else version + "-card",
-                                           "-RESET-TEST-ONLY" if reset else "", "-debug" if debug else "")
+                                           "", "-debug" if debug else "")
     img = os.path.join(out_dir, name)
     with tempfile.TemporaryDirectory() as t:
         files = {"boot.scr": uimage(script, 6, "readOS card"),
                  "README.txt": read(os.path.join(CARD, "README-remove.txt" if remove else "README.txt")).replace(b"\n", b"\r\n"),
                  "reados/initrd.uimg": uimage(initrd, 3, "readOS card"),
-                 "reados/install.sh": read(os.path.join(HERE, "test", "reset.sh") if reset else os.path.join(CARD, "remove.sh" if remove else "install.sh")),
+                 "reados/install.sh": read(os.path.join(CARD, "remove.sh" if remove else "install.sh")),
                  "reados/latest": read(os.path.join(UPD, "latest")),
                  "reados/update.sh": read(os.path.join(UPD, "update.sh")),
                  "reados/firmware": read(os.path.join(UPD, "firmware")),

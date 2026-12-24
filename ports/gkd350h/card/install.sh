@@ -14,10 +14,12 @@ export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/var/run/0-runtime-dir}"
 export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-1}"
 export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-wayland}"
 export MALI_WAYLAND_AFBC=0
+export DARKWIFI_THEMES=/storage/.config/reados/themes DARKWIFI_SHARE=/storage/.config/reados      # where readOS's screens find their fonts
 
 say() {            # say LINE1 LINE2 SECONDS: a readOS screen, once readOS's own files are on the handheld
   n=0
   while [ ! -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ] && [ $n -lt 40 ]; do sleep 0.5; n=$((n + 1)); done
+  if [ -z "$SHOWN" ]; then sleep 3; SHOWN=1; fi    # the display takes a few seconds more to show a picture
   python3 - "$1" "$2" "$3" <<'PYEOF' || echo "no screen for: $1 / $2"
 import ctypes, sys, time
 sys.path.insert(0, "/storage/.config/reados/music")
@@ -65,7 +67,7 @@ fi
 if [ ! -d /storage/.config ] || [ -z "$NEW" ]; then echo "not a GKD 350H Ultra with its own firmware, or the card is incomplete"; finish failed; fi
 if ! echo "$WANT  $R/update.sh" | sha256sum -c - >/dev/null; then
   echo "update.sh on the card is damaged: nothing was changed"
-  say "the card is damaged" "nothing was changed. flash it again" 8
+  say "the card is damaged" "nothing was changed. flash it again" 15
   finish failed
 fi
 
@@ -75,10 +77,10 @@ if PATH="$S:$PATH" /bin/sh "$R/update.sh" "$OLD" "$NEW" "file://$R"; then
   echo "$NEW" > /storage/.config/reados/VERSION.new && mv /storage/.config/reados/VERSION.new /storage/.config/reados/VERSION
   sync
   echo "readOS $NEW is on the handheld"
-  [ -n "$NOTE" ] && say "check the firmware" "$NOTE" 6
-  say "readOS $NEW is installed" "take the card out, then press power" 8
+  [ -n "$NOTE" ] && say "check the firmware" "$NOTE" 8
+  say "readOS $NEW is installed" "take the card out, then press power" 15
   finish done
 fi
 echo "update.sh failed"
-say "readOS was not installed" "see reados/install.log on the card" 8
+say "readOS was not installed" "see reados/install.log on the card" 15
 finish failed

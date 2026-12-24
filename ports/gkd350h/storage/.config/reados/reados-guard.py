@@ -120,6 +120,9 @@ def es_settings():
         setting("string", "ThemeSet", THEME, reados_theme)
     setting("string", "TransitionStyle", "instant")
     setting("string", "UIMode", "Full", add=False)   # absent means Full
+    # The menu plays whatever is in the music folder as background music unless told not to.  That folder is
+    # readOS's music list, so the owner's songs would start playing by themselves in the menus.
+    setting("bool", "audio.bgmusic", "false")
     m = re.search(r'<string name="HiddenSystems" value="([^"]*)" />', new)
     have = [h for h in (m.group(1).split(";") if m else []) if h]
     want = have + [h for h in HIDDEN if h not in have]
@@ -200,6 +203,26 @@ def own_systems():
                 pass
 
 
+GUIDES = ["pico-8"]      # systems whose folder holds a readOS guide (guides/, autostart/055-reados-guides)
+
+
+def guides():
+    """A guide is a text file, so its system must list .txt among its file endings or the guide is not shown."""
+    path = ES + "/es_systems.cfg"
+    try:
+        text = open(path, encoding="utf-8").read()
+    except OSError:
+        return
+    new = text
+    for name in GUIDES:
+        m = re.search(r"(<system>\s*<name>%s</name>.*?<extension>)([^<]*)(</extension>)" % re.escape(name), new, re.S)
+        if m and "</system>" not in m.group(0) and ".txt" not in m.group(2).split():
+            new = new[:m.end(2)] + " .txt" + new[m.end(2):]
+            fixed.append("systems: %s shows its guide" % name)
+    if new != text and new.rstrip().endswith("</systemList>"):
+        write(path, new)
+
+
 SHORT_NAMES = {"nes": "NES", "snes": "SNES"}      # the full names shrink to small print in the main list
 
 
@@ -221,7 +244,7 @@ def short_names():
 
 
 def main():
-    for step in (es_settings, es_input, launcher, own_systems, short_names,
+    for step in (es_settings, es_input, launcher, own_systems, guides, short_names,
                  lambda: key_values("/storage/.config/system/configs/system.cfg", SYSTEM_CFG, "=", False),
                  lambda: key_values("/storage/.config/retroarch/retroarch.cfg", RETROARCH, " = ", True),
                  lambda: key_values(MELONDS_OPT, MELONDS, " = ", True),

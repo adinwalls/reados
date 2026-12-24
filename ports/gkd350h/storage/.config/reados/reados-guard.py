@@ -33,6 +33,11 @@ MELONDS = {                          # Nintendo DS: one screen at a time, fillin
     "melonds_screen_layout2": "bottom",
     "melonds_show_current_layout": "disabled",
 }
+COLLECTIONS = ["all", "favorites", "recent"]
+CORES = "/storage/.config/retroarch/config"
+CORE_OPTIONS = {                     # per emulator core: /storage/.config/retroarch/config/CORE/CORE.opt
+    "mGBA": {"mgba_gb_colors": "DMG Green"},      # original Game Boy games in the green of its own screen
+}
 MELONDS_OPT = "/storage/.config/retroarch/config/melonDS DS/melonDS DS.opt"
 
 RETROARCH = {                        # /storage/.config/retroarch/retroarch.cfg
@@ -46,6 +51,26 @@ RETROARCH = {                        # /storage/.config/retroarch/retroarch.cfg
     "savestate_thumbnail_enable": "false",   # no preview over the in-game menu
     "network_cmd_enable": "true",
     "menu_show_rewind": "false", "menu_show_latency": "false",
+    # the in-game menu, cut down to what readOS uses: resume, save, load, close, and nothing around them
+    "content_show_add_entry": "0", "content_show_contentless_cores": "0", "content_show_explore": "false",
+    "content_show_favorites": "false", "content_show_history": "false", "content_show_netplay": "false",
+    "content_show_playlists": "false", "content_show_settings": "false", "menu_battery_level_enable": "false",
+    "menu_core_enable": "false", "menu_enable_widgets": "false", "menu_framebuffer_opacity": "0.920000",
+    "menu_scale_factor": "0.600000", "menu_show_configurations": "false", "menu_show_dump_disc": "false",
+    "menu_show_eject_disc": "false", "menu_show_help": "false", "menu_show_information": "false",
+    "menu_show_load_content": "false", "menu_show_load_core": "false", "menu_show_load_disc": "false",
+    "menu_show_overlays": "false", "menu_show_quit_retroarch": "false", "menu_show_restart_retroarch": "false",
+    "menu_show_sublabels": "false", "menu_show_video_layout": "false", "menu_thumbnails": "0",
+    "menu_timedate_enable": "false", "ozone_collapse_sidebar": "true", "ozone_menu_color_theme": "11",
+    "quick_menu_show_add_to_favorites": "false", "quick_menu_show_cheats": "false",
+    "quick_menu_show_controls": "false", "quick_menu_show_download_thumbnails": "false",
+    "quick_menu_show_information": "false", "quick_menu_show_options": "false",
+    "quick_menu_show_recording": "false", "quick_menu_show_reset_core_association": "false",
+    "quick_menu_show_restart_content": "false", "quick_menu_show_save_content_dir_overrides": "false",
+    "quick_menu_show_save_core_overrides": "false", "quick_menu_show_save_game_overrides": "false",
+    "quick_menu_show_savestate_submenu": "false", "quick_menu_show_set_core_association": "false",
+    "quick_menu_show_shaders": "false", "quick_menu_show_streaming": "false",
+    "quick_menu_show_take_screenshot": "false",
 }
 JOYPAD = {"input_enable_hotkey_btn": "nul", "input_menu_toggle_btn": "nul"}
 
@@ -86,6 +111,18 @@ def key_values(path, wanted, sep, quote):
         write(path, new)
 
 
+def core_options():
+    """Settings readOS makes inside an emulator core (see CORE_OPTIONS)."""
+    if not os.path.isdir("/storage/.config/retroarch"):
+        return
+    for core, wanted in CORE_OPTIONS.items():
+        path = os.path.join(CORES, core, core + ".opt")
+        if not os.path.exists(path) and not DRY:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            open(path, "w").close()
+        key_values(path, wanted, " = ", True)
+
+
 def es_settings():
     path = ES + "/es_settings.cfg"
     try:
@@ -123,6 +160,12 @@ def es_settings():
     # The menu plays whatever is in the music folder as background music unless told not to.  That folder is
     # readOS's music list, so the owner's songs would start playing by themselves in the menus.
     setting("bool", "audio.bgmusic", "false")
+    # Y is search on the main list and favourite in a game list.  The menu only does either when its "all
+    # games" and "favourites" lists exist, which this setting makes; the handheld ships with it, a reset drops it.
+    m = re.search(r'<string name="CollectionSystemsAuto" value="([^"]*)" />', new)
+    lists = [c for c in (m.group(1).split(",") if m else []) if c]
+    setting("string", "CollectionSystemsAuto", ",".join(lists + [c for c in COLLECTIONS if c not in lists]),
+            lambda v: all(c in v.split(",") for c in COLLECTIONS))
     m = re.search(r'<string name="HiddenSystems" value="([^"]*)" />', new)
     have = [h for h in (m.group(1).split(";") if m else []) if h]
     want = have + [h for h in HIDDEN if h not in have]
@@ -244,7 +287,7 @@ def short_names():
 
 
 def main():
-    for step in (es_settings, es_input, launcher, own_systems, guides, short_names,
+    for step in (es_settings, es_input, launcher, own_systems, guides, short_names, core_options,
                  lambda: key_values("/storage/.config/system/configs/system.cfg", SYSTEM_CFG, "=", False),
                  lambda: key_values("/storage/.config/retroarch/retroarch.cfg", RETROARCH, " = ", True),
                  lambda: key_values(MELONDS_OPT, MELONDS, " = ", True),

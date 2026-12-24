@@ -291,6 +291,20 @@ curl -fsSL https://github.com/adinwalls/reados/releases/latest/download/readOS-g
 
 </details>
 
+### Remove readOS
+
+You can take readOS off again at any time. Your games and the handheld's own firmware are never changed by readOS, and the installer keeps a copy of the handheld's settings from before readOS, on the handheld itself.
+
+1. Open the [Releases page](https://github.com/adinwalls/reados/releases/latest) and download `readOS-gkd350h-remove-card.img.xz`.
+2. Put it on a spare microSD card with balenaEtcher, exactly as in step 2 of the install. **Everything on that card will be erased.**
+3. Turn the handheld off, take out your games card and put the spare card in.
+4. Press the power button and wait. The screen says **readOS is removed**, and the handheld switches itself off.
+5. Take the spare card out, put your games card back in and press the power button. The handheld starts as it did before readOS.
+
+If readOS was installed over SSH, there is no copy of the earlier settings to put back. The card still removes readOS and brings back the handheld's own menu themes, but settings readOS changed (such as the in-game menu) stay as they are.
+
+> **Don't use the firmware's factory reset to remove readOS.** A factory reset also deletes the screen filters, extra emulator cores and settings the handheld came with, and those can't be downloaded again. Use the remove card instead.
+
 ### The buttons
 
 | Do this | What happens |

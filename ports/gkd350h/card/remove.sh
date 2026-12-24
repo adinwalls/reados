@@ -98,6 +98,8 @@ if [ -e "$U/config.tar.gz" ] && tar -tzf "$U/config.tar.gz" >/dev/null 2>&1; the
 fi
 
 echo "no copy of the settings from before readOS: taking readOS's own files off"
+# the stock menu's and RetroArch's settings that readOS keeps its own way, back to what they were
+python3 "$R/unset.py" || echo "some settings could not be put back"
 for d in /storage/.config/reados/stock-themes/*; do          # the firmware's themes, back where they were
   [ -e "$d" ] && [ ! -e "$T/$(basename "$d")" ] && mv "$d" "$T/"
 done
@@ -106,7 +108,8 @@ for unit in reados-power reados-recents reados-dim reados-battery; do
   rm -f "/storage/.config/system.d/$unit.service" "/storage/.config/system.d/multi-user.target.wants/$unit.service"
 done
 rm -f /storage/.config/system.d/essway.service.d/10-reados.conf; rmdir /storage/.config/system.d/essway.service.d 2>/dev/null
-rm -f /storage/.config/autostart/050-reados-tidy /storage/.config/autostart/060-reados-usb
+rm -f /storage/.config/autostart/050-reados-tidy /storage/.config/autostart/055-reados-guides /storage/.config/autostart/060-reados-usb
+rm -f "/storage/roms/pico-8/How to set up PICO-8.txt" "/storage/games-internal/roms/pico-8/How to set up PICO-8.txt"
 rm -f /storage/.config/emulationstation/scripts/*/reados.sh /storage/.config/logind.conf.d/50-reados.conf
 sync
 echo "readOS's files are off the handheld"

@@ -105,6 +105,8 @@ def main():
                  "reados/update.sh": read(os.path.join(UPD, "update.sh")),
                  "reados/firmware": read(os.path.join(UPD, "firmware")),
                  "reados/files/" + os.path.basename(tar): read(tar)}
+        if remove:
+            files["reados/unset.py"] = read(os.path.join(CARD, "unset.py"))
         if debug:
             files["reados/debug"] = b"stay\n"
         fat = os.path.join(t, "fat.img")

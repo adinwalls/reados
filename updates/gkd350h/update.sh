@@ -7,7 +7,7 @@ BASE="$3"
 D="$(mktemp -d)"
 trap 'rm -rf "$D"' EXIT
 curl -fsSL --retry 2 --max-time 300 "$BASE/files/readOS-gkd350h-0.1.7.tar.gz" -o "$D/files.tar.gz"
-echo "3e6bd384fdd4121ff6f7df4afcb21816463223dd079763c0f546c48eb810b958  $D/files.tar.gz" | sha256sum -c - >/dev/null
+echo "7fc9f6f5b6de07361a0193ac28c3b3e5b33750337f8040ab7341978a27679e50  $D/files.tar.gz" | sha256sum -c - >/dev/null
 mkdir "$D/x"
 tar -xzf "$D/files.tar.gz" -C "$D/x"
 for f in "$D"/x/config/reados/*.py "$D"/x/config/reados/music/*.py; do python3 -m py_compile "$f"; done      # refuse a broken download

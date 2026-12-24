@@ -6,7 +6,7 @@ readOS depends on can be changed there. This runs each time the list menu starts
 before the menu reads its files) and restores them. Everything else in the menu is left as the user set it.
 It only rewrites a file when something in it is wrong, and logs what it put back to guard.log.
 """
-import os, re, sys, time
+import os, re, shutil, sys, time
 
 ES = "/storage/.config/emulationstation"
 LOG = "/storage/.config/reados/guard.log"
@@ -84,6 +84,8 @@ def write(path, text):
     if DRY:
         return
     mode = os.stat(path).st_mode & 0o777
+    if not os.path.exists(path + ".before-reados"):      # kept once, so removing readOS can put the file back
+        shutil.copyfile(path, path + ".before-reados")
     with open(path + ".reados-new", "w", encoding="utf-8") as f:
         f.write(text); f.flush(); os.fsync(f.fileno())
     os.chmod(path + ".reados-new", mode)

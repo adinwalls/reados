@@ -1,0 +1,14 @@
+#!/bin/sh
+# readOS: its guides (text files that open as a page, see runemu.sh) are put in their game folders at each
+# start if they are not there. The folders are on whichever card is in, or on the built-in storage with no
+# card, so a guide copied once at install would be missing as soon as the card is changed.
+G=/storage/.config/reados/guides
+[ -d "$G" ] || exit 0
+for d in "$G"/*/; do
+  name="$(basename "$d")"
+  mkdir -p "/storage/roms/$name" 2>/dev/null || continue
+  for f in "$d"*; do
+    [ -f "$f" ] && [ ! -e "/storage/roms/$name/$(basename "$f")" ] && cp "$f" "/storage/roms/$name/"
+  done
+done
+exit 0

@@ -10,13 +10,12 @@ cd "$(dirname "$0")/.."
 V="$(tr -d '\r\n ' < VERSION)"
 OUT=../../updates/gkd350h
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-mkdir -p "$T/config/emulationstation/themes" "$T/roms/pico-8" "$OUT/files"
+mkdir -p "$T/config/emulationstation/themes" "$OUT/files"
 cp -r storage/.config/. "$T/config/"
 cp -r themes/readOS-* "$T/config/emulationstation/themes/"
-cp "roms/pico-8/How to set up PICO-8.txt" "$T/roms/pico-8/"
 find "$T" -name __pycache__ -prune -exec rm -rf {} +
 rm -f "$OUT"/files/readOS-gkd350h-*.tar.gz
-tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='2026-01-01' -C "$T" -czf "$OUT/files/readOS-gkd350h-$V.tar.gz" config roms
+tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='2026-01-01' -C "$T" -czf "$OUT/files/readOS-gkd350h-$V.tar.gz" config
 SUM="$(sha256sum "$OUT/files/readOS-gkd350h-$V.tar.gz" | cut -d' ' -f1)"
 sed -e "s/@VERSION@/$V/" -e "s/@SUM@/$SUM/" tools/update.sh.in > "$OUT/update.sh"
 printf '%s\n%s\n' "$V" "$(sha256sum "$OUT/update.sh" | cut -d' ' -f1)" > "$OUT/latest"

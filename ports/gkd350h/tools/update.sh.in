@@ -15,7 +15,27 @@ find "$D/x" -name __pycache__ -prune -exec rm -rf {} +
 cp -r "$D"/x/config/. /storage/.config/
 chmod 755 /storage/.config/reados/*.py /storage/.config/reados/*.sh /storage/.config/reados/options/*.sh /storage/.config/autostart/*
 chmod 755 /storage/.config/emulationstation/scripts/*/reados.sh
-if [ -d /storage/roms/pico-8 ]; then cp "$D"/x/roms/pico-8/* /storage/roms/pico-8/; fi
+# The five PICO-8 games the handheld ships with on its built-in storage are taken off: readOS comes with no
+# games. Each is removed only if it is exactly the shipped file (by checksum), with its picture; anything the
+# owner added, or changed, stays.
+P=/storage/games-internal/roms/pico-8
+if [ -d "$P" ]; then
+  while read -r sum name; do
+    f="$P/$name.png"
+    if [ -f "$f" ] && [ "$(sha256sum "$f" | cut -d' ' -f1)" = "$sum" ]; then
+      rm -f "$f" "$P/images/$name.png"
+      if [ "$name" = "194-8" ]; then rm -f "$P/cdata/djn_194_8.p8d.txt"; fi
+    fi
+  done <<'SHIPPED'
+408b58599199cf12c9a7f5ed2f57e4b56d70978e0b62ae1d5fd61a1f50de9dd6 194-8
+7602c57ccab25b194a656ce38cef787415fa4b915cb7120d6faf1f8bdabfd339 Breakout
+36b6060cea27f9b94156721ac22c52cb7a3eff65531d8abb860dcfee022d3b6b Galaga
+492b27ea05071996dd6019b70980b412e07880b0f2f93e46f2d9cb4488d96eab Tetris
+15b1f2639c8dd237ddb1176b1d9f311bb960082b780668e14c0f1d0fd8f8d96d Jump Celes
+SHIPPED
+  rmdir "$P/images" "$P/cdata" 2>/dev/null || true
+fi
+/bin/sh /storage/.config/autostart/055-reados-guides || true      # the PICO-8 guide, where the game folders are now
 mkdir -p /storage/.config/reados/themes /storage/.config/system.d/multi-user.target.wants
 for t in Paper Ink Teal Midnight Plum Sage; do
   ln -sfn "/storage/.config/emulationstation/themes/readOS-$t" "/storage/.config/reados/themes/$t"

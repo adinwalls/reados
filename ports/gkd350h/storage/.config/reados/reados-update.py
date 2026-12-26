@@ -132,10 +132,16 @@ def main():
             log("checksum mismatch: wanted %s, got %s" % (want, got))
             show.say("update failed", "nothing was changed", 4)
             return 1
-        with open(LOG, "a") as f:
-            r = subprocess.run(["/bin/sh", tmp + "/update.sh", cur, new, base], stdout=f, stderr=subprocess.STDOUT, timeout=900)
-        if r.returncode != 0:
-            log("update.sh ended with %d" % r.returncode)
+        # 40 minutes for the download (it carries on from where it stopped, also on the next try), then the rest
+        env = dict(os.environ, READOS_UPDATE_SECONDS="2400")
+        try:
+            with open(LOG, "a") as f:
+                rc = subprocess.run(["/bin/sh", tmp + "/update.sh", cur, new, base], stdout=f, stderr=subprocess.STDOUT,
+                                    timeout=2700, env=env).returncode
+        except subprocess.TimeoutExpired:
+            rc = -1
+        if rc != 0:
+            log("update.sh ended with %d" % rc)
             show.say("update failed", "try again later", 4)
             return 1
         with open(HERE + "/VERSION.new", "w") as f:

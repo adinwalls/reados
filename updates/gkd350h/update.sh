@@ -1,13 +1,38 @@
 #!/bin/sh
 # readOS update for the GKD350H Ultra. Run by the handheld's updater as root:  update.sh OLD NEW BASE-URL
-# It puts every readOS file for version 0.1.8 in place, whatever older version the handheld has.
+# It puts every readOS file for version 0.1.9 in place, whatever older version the handheld has.
 # It must end with exit 0 only if everything worked. Built by ports/gkd350h/tools/make_update.sh: do not edit by hand.
 set -e
 BASE="$3"
 D="$(mktemp -d)"
 trap 'rm -rf "$D"' EXIT
-curl -fsSL --retry 2 --max-time 300 "$BASE/files/readOS-gkd350h-0.1.8.tar.gz" -o "$D/files.tar.gz"
-echo "c56622568782a66272e7951add01b57588f003f6f48069a1e75e9c21f2160008  $D/files.tar.gz" | sha256sum -c - >/dev/null
+# The download carries on from where it stopped: after a drop in the connection, and after an update that ran
+# out of time, so slow Wi-Fi gets there in the end. What has arrived is kept in K until the whole file is
+# there and matches its checksum. The time allowed comes from the updater (13 minutes with an older one).
+K="${READOS_UPDATE_KEEP:-/storage/.cache/reados-update}"
+PART="$K/readOS-gkd350h-0.1.9.tar.gz.part"
+mkdir -p "$K"
+for o in "$K"/*.part; do [ "$o" = "$PART" ] || rm -f "$o"; done      # an older version's half download
+whole() { [ -f "$PART" ] && [ "$(sha256sum "$PART" | cut -d' ' -f1)" = "1f4edad5b8402d47bfa966b5c3e8606d15de8e3c6da38ebe5a63e6d64e38e6c6" ]; }
+END=$(( $(date +%s) + ${READOS_UPDATE_SECONDS:-780} ))
+tries=0; refused=0
+until whole; do
+  left=$(( END - $(date +%s) ))
+  tries=$(( tries + 1 ))
+  if [ "$left" -lt 10 ] || [ "$tries" -gt 60 ] || [ "$refused" -gt 2 ]; then
+    echo "download not finished: $(wc -c 2>/dev/null < "$PART" || echo 0) bytes so far, kept for the next try"
+    exit 1
+  fi
+  rc=0
+  curl -fsSL -C - --connect-timeout 20 --speed-limit 200 --speed-time 60 --max-time "$left" \
+       "$BASE/files/readOS-gkd350h-0.1.9.tar.gz" -o "$PART" || rc=$?
+  case "$rc" in
+    0) whole || rm -f "$PART" ;;                 # all there but wrong: start again
+    22|33|36) rm -f "$PART"; refused=$(( refused + 1 )); sleep 3 ;;         # the server would not carry on from here: start again
+    *) sleep 3 ;;                                # dropped or stalled: carry on from what has arrived
+  esac
+done
+mv "$PART" "$D/files.tar.gz"
 mkdir "$D/x"
 tar -xzf "$D/files.tar.gz" -C "$D/x"
 for f in "$D"/x/config/reados/*.py "$D"/x/config/reados/music/*.py; do python3 -m py_compile "$f"; done      # refuse a broken download

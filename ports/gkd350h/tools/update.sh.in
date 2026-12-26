@@ -6,8 +6,33 @@ set -e
 BASE="$3"
 D="$(mktemp -d)"
 trap 'rm -rf "$D"' EXIT
-curl -fsSL --retry 2 --max-time 300 "$BASE/files/readOS-gkd350h-@VERSION@.tar.gz" -o "$D/files.tar.gz"
-echo "@SUM@  $D/files.tar.gz" | sha256sum -c - >/dev/null
+# The download carries on from where it stopped: after a drop in the connection, and after an update that ran
+# out of time, so slow Wi-Fi gets there in the end. What has arrived is kept in K until the whole file is
+# there and matches its checksum. The time allowed comes from the updater (13 minutes with an older one).
+K="${READOS_UPDATE_KEEP:-/storage/.cache/reados-update}"
+PART="$K/readOS-gkd350h-@VERSION@.tar.gz.part"
+mkdir -p "$K"
+for o in "$K"/*.part; do [ "$o" = "$PART" ] || rm -f "$o"; done      # an older version's half download
+whole() { [ -f "$PART" ] && [ "$(sha256sum "$PART" | cut -d' ' -f1)" = "@SUM@" ]; }
+END=$(( $(date +%s) + ${READOS_UPDATE_SECONDS:-780} ))
+tries=0; refused=0
+until whole; do
+  left=$(( END - $(date +%s) ))
+  tries=$(( tries + 1 ))
+  if [ "$left" -lt 10 ] || [ "$tries" -gt 60 ] || [ "$refused" -gt 2 ]; then
+    echo "download not finished: $(wc -c 2>/dev/null < "$PART" || echo 0) bytes so far, kept for the next try"
+    exit 1
+  fi
+  rc=0
+  curl -fsSL -C - --connect-timeout 20 --speed-limit 200 --speed-time 60 --max-time "$left" \
+       "$BASE/files/readOS-gkd350h-@VERSION@.tar.gz" -o "$PART" || rc=$?
+  case "$rc" in
+    0) whole || rm -f "$PART" ;;                 # all there but wrong: start again
+    22|33|36) rm -f "$PART"; refused=$(( refused + 1 )); sleep 3 ;;         # the server would not carry on from here: start again
+    *) sleep 3 ;;                                # dropped or stalled: carry on from what has arrived
+  esac
+done
+mv "$PART" "$D/files.tar.gz"
 mkdir "$D/x"
 tar -xzf "$D/files.tar.gz" -C "$D/x"
 for f in "$D"/x/config/reados/*.py "$D"/x/config/reados/music/*.py; do python3 -m py_compile "$f"; done      # refuse a broken download

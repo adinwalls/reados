@@ -20,6 +20,7 @@ SYSTEM_CFG = {                       # /storage/.config/system/configs/system.cf
     "key.function.a": "READOS_NONE", # no stock shortcuts on Select or Menu + volume buttons
     "key.function.b": "READOS_NONE",
     "updates.enabled": "0",          # the stock updater asks ROCKNIX's server, which does not know this handheld
+    "system.language": "en_US",      # readOS is in English: a handheld left on Chinese showed "7个游戏" under the list
     "psx.emulator": "retroarch",     # games run in RetroArch, so Home, saving and the readOS menu work the same
     "psx.core": "swanstation",
     "dreamcast.emulator": "retroarch",
